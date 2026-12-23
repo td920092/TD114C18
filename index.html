@@ -1050,7 +1050,7 @@
     <div class="sidebar-footer">
       <button type="button" class="sync-pill" id="authBtnSidebar" onclick="handleAuthClick()" style="background: rgba(37, 99, 235, 0.25); border-color: rgba(96, 165, 250, 0.4);">
         <span id="authBtnIcon">🔐</span>
-        <span id="authBtnText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Google 登入</span>
+        <span id="authBtnText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">登入系統</span>
       </button>
       <button type="button" class="sync-pill" onclick="manualSyncAll()" title="點擊立即同步至 Firebase">
         <span class="status-dot syncing sync-dot-el"></span>
@@ -1067,7 +1067,7 @@
         <div class="topbar-date" id="todayDateLabel">載入中...</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="btn btn-sm" id="authBtnTopbar" onclick="handleAuthClick()" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;">🔐 Google 登入</button>
+        <button type="button" class="btn btn-sm" id="authBtnTopbar" onclick="handleAuthClick()" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;">🔐 登入</button>
         <div class="topbar-actions" id="topbarActions"></div>
       </div>
     </div>
@@ -1385,6 +1385,39 @@
     </div>
   </div>
 
+  <!-- 登入視窗：支援導師 Google 登入與白板專用帳密登入 -->
+  <div class="modal" id="authModal">
+    <div class="modal-card" style="max-width:400px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:1.2rem; font-weight:800;">登入班務系統</h3>
+        <button type="button" class="btn btn-sm" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <button type="button" class="btn btn-primary" style="width:100%; padding:12px; font-size:0.98rem;" onclick="signInWithGoogle()">
+        🔐 導師使用 Google 登入
+      </button>
+
+      <div style="display:flex; align-items:center; gap:10px; margin:16px 0; color:var(--text-muted); font-size:0.82rem; font-weight:600;">
+        <div style="flex:1; height:1px; background:var(--border);"></div>
+        <span>或 電子白板專用帳號</span>
+        <div style="flex:1; height:1px; background:var(--border);"></div>
+      </div>
+
+      <form onsubmit="signInWithEmail(event)">
+        <div class="field">
+          <label for="loginEmail">電子郵件</label>
+          <input type="email" id="loginEmail" placeholder="board818@class.local" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">密碼</label>
+          <input type="password" id="loginPassword" placeholder="請輸入白板專用密碼" autocomplete="current-password" required />
+        </div>
+        <div id="authErrorMsg" style="display:none; color:#dc2626; font-size:0.84rem; margin-bottom:10px; line-height:1.4;"></div>
+        <button type="submit" class="btn" style="width:100%; padding:11px; font-weight:700;">使用帳號密碼登入</button>
+      </form>
+    </div>
+  </div>
+
   <input type="file" id="historyFileInput" accept=".json" style="display:none;" onchange="handleImportFile(event)" />
 
   <script>
@@ -1428,10 +1461,10 @@
           tBtn.style.color = '#047857';
         }
       } else {
-        if (sText) sText.textContent = 'Google 登入';
+        if (sText) sText.textContent = '登入系統';
         if (sIcon) sIcon.textContent = '🔐';
         if (tBtn) {
-          tBtn.textContent = '🔐 Google 登入';
+          tBtn.textContent = '🔐 登入';
           tBtn.style.background = '#eff6ff';
           tBtn.style.borderColor = '#93c5fd';
           tBtn.style.color = '#1d4ed8';
@@ -1439,25 +1472,67 @@
       }
     }
 
+    function openAuthModal() {
+      const errEl = document.getElementById('authErrorMsg');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+      document.getElementById('authModal').style.display = 'flex';
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').style.display = 'none';
+    }
+
+    function showAuthError(msg) {
+      const errEl = document.getElementById('authErrorMsg');
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+      } else {
+        alert(msg);
+      }
+    }
+
     async function handleAuthClick() {
       if (!auth) { alert('Firebase 尚未載入，請確認網路連線。'); return; }
-      if (location.protocol === 'file:') {
-        alert('無法在電腦本機檔案 (file://) 直接使用 Google 登入，請上傳至 GitHub Pages (https://td920092.github.io/TD114C18/) 後再開啟登入。');
-        return;
-      }
       if (currentUser) {
         if (!confirm(`確定要登出 ${currentUser.email || ''} 嗎？`)) return;
         await auth.signOut();
         setSync('error', '未登入 (本機)');
         return;
       }
+      openAuthModal();
+    }
+
+    async function signInWithGoogle() {
+      if (!auth) return;
+      if (location.protocol === 'file:') {
+        showAuthError('無法在電腦本機檔案 (file://) 使用 Google 登入，請改用 GitHub Pages 網址開啟。');
+        return;
+      }
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         await auth.signInWithPopup(provider);
+        closeAuthModal();
       } catch (err) {
         console.error('Google sign-in error:', err);
-        alert('Google 登入失敗：' + (err.message || err.code));
+        showAuthError('Google 登入失敗：' + (err.message || err.code));
+      }
+    }
+
+    async function signInWithEmail(e) {
+      e.preventDefault();
+      if (!auth) return;
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!email || !password) return;
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        document.getElementById('loginPassword').value = '';
+        closeAuthModal();
+      } catch (err) {
+        console.error('Email sign-in error:', err);
+        showAuthError('帳號或密碼錯誤，或 Firebase 尚未啟用電子郵件／密碼登入：' + (err.message || err.code));
       }
     }
 
