@@ -8,6 +8,7 @@
   <!-- Firebase App & Firestore Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 
   <style>
     :root {
@@ -427,9 +428,12 @@
       <h1>818 任課秩序快填</h1>
       <div class="sub">獨立回報頁・僅供課堂紀錄使用</div>
     </div>
-    <div class="sync-badge" id="syncBadge">
-      <span class="dot local" id="syncDot"></span>
-      <span id="syncText">本機模式</span>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+      <div class="sync-badge" id="syncBadge">
+        <span class="dot local" id="syncDot"></span>
+        <span id="syncText">未登入 (本機)</span>
+      </div>
+      <button type="button" id="authBtn" onclick="handleAuthClick()" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:4px 10px; font-size:0.76rem; font-weight:700; cursor:pointer; white-space:nowrap;">🔐 Google 登入</button>
     </div>
   </div>
 
@@ -570,11 +574,54 @@
     };
 
     let db = null;
+    let auth = null;
+    let currentUser = null;
     try {
       firebase.initializeApp(firebaseConfig);
       db = firebase.firestore();
+      auth = firebase.auth();
     } catch (e) {
       console.warn("Firebase init skipped:", e);
+    }
+
+    function updateAuthUI(user) {
+      const btn = document.getElementById('authBtn');
+      if (!btn) return;
+      if (user) {
+        const shortName = user.email ? user.email.split('@')[0] : '已登入';
+        btn.textContent = `✅ ${shortName} (登出)`;
+        btn.style.background = '#ecfdf5';
+        btn.style.borderColor = '#6ee7b7';
+        btn.style.color = '#047857';
+        setSyncBadge('online', '已登入雲端');
+      } else {
+        btn.textContent = '🔐 Google 登入';
+        btn.style.background = '#eff6ff';
+        btn.style.borderColor = '#93c5fd';
+        btn.style.color = '#1d4ed8';
+        setSyncBadge('local', '未登入 (本機)');
+      }
+    }
+
+    async function handleAuthClick() {
+      if (!auth) { alert('Firebase 尚未載入，請確認網路連線。'); return; }
+      if (location.protocol === 'file:') {
+        alert('無法在電腦/手機本機檔案 (file://) 直接使用 Google 登入，請上傳至 GitHub Pages 後再開啟網址登入。');
+        return;
+      }
+      if (currentUser) {
+        if (!confirm(`確定要登出 ${currentUser.email || ''} 嗎？`)) return;
+        await auth.signOut();
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        console.error('Google sign-in error:', err);
+        alert('Google 登入失敗：' + (err.message || err.code));
+      }
     }
 
     const STORAGE_KEY = 'cm_conduct_records';
@@ -823,6 +870,12 @@
       selectPeriodUI(guessCurrentPeriod());
       buildSeatGrid();
       renderTodayLogs();
+      if (auth) {
+        auth.onAuthStateChanged(user => {
+          currentUser = user;
+          updateAuthUI(user);
+        });
+      }
     });
   </script>
 </body>
