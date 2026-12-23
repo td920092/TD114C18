@@ -3,55 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>班級日常管理與數位黑板</title>
-  
+  <title>818 班務儀表板</title>
+
   <!-- Firebase App & Firestore Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
   <style>
     :root {
-      --bg-color: #f8fafc;
-      --card-bg: #ffffff;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --sidebar-bg: #0f172a;
+      --sidebar-text: #cbd5e1;
+      --sidebar-active-bg: #2563eb;
+      --sidebar-active-text: #ffffff;
+
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
-      --board-bg: #1e392a;
-      --board-border: #85582b;
-      --board-text: #f8fafc;
-      --text: #1e293b;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      
-      /* 出勤狀態色彩更新 */
+      --primary-soft: #eff6ff;
+
+      /* 語意狀態色 */
       --present-bg: #e0f2fe;
       --present-text: #0369a1;
       --present-border: #7dd3fc;
-      --present-cell: #38bdf8;
+      --present-solid: #0284c7;
+
+      --late-bg: #fee2e2;
+      --late-text: #b91c1c;
+      --late-border: #fca5a5;
+      --late-solid: #dc2626;
 
       --sick-bg: #ffe4e6;
       --sick-text: #be123c;
       --sick-border: #fda4af;
-      --sick-cell: #fb7185;
+      --sick-solid: #e11d48;
 
       --personal-bg: #dcfce7;
       --personal-text: #15803d;
       --personal-border: #86efac;
-      --personal-cell: #22c55e;
-
-      --unknown-bg: #334155;
-      --unknown-text: #f8fafc;
-      --unknown-border: #1e293b;
-      --unknown-cell: #475569;
-
-      --late-bg: #991b1b;
-      --late-text: #ffffff;
-      --late-border: #7f1d1d;
-      --late-cell: #b91c1c;
+      --personal-solid: #16a34a;
 
       --other-bg: #ede9fe;
       --other-text: #6d28d9;
       --other-border: #c4b5fd;
-      --other-cell: #7c3aed;
+      --other-solid: #7c3aed;
+
+      --unknown-bg: #f1f5f9;
+      --unknown-text: #475569;
+      --unknown-border: #cbd5e1;
+      --unknown-solid: #64748b;
+
+      --warn-bg: #fef3c7;
+      --warn-text: #b45309;
+      --warn-border: #fcd34d;
+      --warn-solid: #d97706;
+
+      --ok-bg: #dcfce7;
+      --ok-text: #15803d;
+      --ok-border: #86efac;
+
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
 
     * {
@@ -59,1459 +80,1307 @@
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      background-color: var(--bg-color);
+      background: var(--bg);
       color: var(--text);
-      padding: 16px 24px;
-    }
-
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-
-    /* 頂部主導航列 */
-    header.main-header {
+      min-height: 100vh;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--card-bg);
-      padding: 12px 20px;
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-      border: 1px solid var(--border);
-      margin-bottom: 18px;
     }
 
-    .nav-tabs {
+    /* ================= 左側固定導航欄 ================= */
+    .sidebar {
+      width: 236px;
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
       display: flex;
-      gap: 10px;
+      flex-direction: column;
+      padding: 20px 14px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 50;
+      overflow-y: auto;
     }
 
-    .tab-btn {
-      padding: 10px 20px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      cursor: pointer;
-      font-size: 1rem;
-      font-weight: 700;
-      color: #334155;
-      transition: all 0.2s;
+    .brand {
+      padding: 6px 10px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 14px;
     }
 
-    .tab-btn.active {
-      background: var(--primary);
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
       color: #ffffff;
-      border-color: var(--primary);
-      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+      letter-spacing: 0.5px;
     }
 
-    .toolbar-actions {
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .nav-section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 1px;
+      padding: 8px 12px 6px;
+      text-transform: uppercase;
+    }
+
+    .nav-list {
       display: flex;
-      gap: 10px;
-      align-items: center;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
     }
 
-    .sync-status-indicator {
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--sidebar-text);
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.07);
+      color: #ffffff;
+    }
+
+    .nav-btn.active {
+      background: var(--sidebar-active-bg);
+      color: var(--sidebar-active-text);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .nav-icon {
+      font-size: 1.05rem;
+      width: 22px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 14px;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sync-pill {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 16px;
-      border-radius: 8px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      font-size: 0.95rem;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.06);
+      color: #e2e8f0;
+      font-size: 0.82rem;
       font-weight: 600;
-      color: #1e293b;
       cursor: pointer;
-      user-select: none;
-      transition: all 0.15s;
+      border: 1px solid rgba(255,255,255,0.08);
     }
-    .sync-status-indicator:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
+
+    .sync-pill:hover {
+      background: rgba(255,255,255,0.12);
     }
 
     .status-dot {
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #94a3b8;
+      flex-shrink: 0;
     }
-    .status-dot.online { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.6); }
-    .status-dot.syncing { background: #f59e0b; animation: pulse 1s infinite; }
+    .status-dot.online { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.7); }
+    .status-dot.syncing { background: #f59e0b; }
     .status-dot.error { background: #ef4444; }
 
-    @keyframes pulse {
-      0% { opacity: 0.4; }
-      50% { opacity: 1; }
-      100% { opacity: 0.4; }
+    /* ================= 右側主內容區 ================= */
+    .main-area {
+      margin-left: 236px;
+      flex: 1;
+      padding: 22px 28px 40px;
+      max-width: 1520px;
+      width: calc(100% - 236px);
     }
 
-    button.btn-action {
-      padding: 9px 18px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      cursor: pointer;
-      font-size: 0.95rem;
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .topbar-left h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .topbar-date {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* 按鈕樣式 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
       font-weight: 600;
-      color: #1e293b;
-      transition: all 0.15s;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
     }
 
-    button.btn-action:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #94a3b8;
     }
 
-    button.btn-primary {
+    .btn-primary {
       background: var(--primary);
-      color: white;
       border-color: var(--primary);
+      color: #ffffff;
     }
-    button.btn-primary:hover {
+    .btn-primary:hover {
       background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
 
-    .view-panel {
-      display: none;
+    .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
     }
-    .view-panel.active {
-      display: block;
+    .btn-success:hover { background: #047857; }
+
+    .btn-danger-ghost {
+      border-color: #fecaca;
+      color: #dc2626;
+      background: #fff;
+    }
+    .btn-danger-ghost:hover { background: #fef2f2; }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
     }
 
-    /* ================= 座位與出缺勤樣式 ================= */
-    .seat-layout {
+    /* 視圖切換 */
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* 卡片 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-link {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .card-link:hover { text-decoration: underline; }
+
+    /* ================= Bento Grid 總覽儀表板 ================= */
+    .bento-kpi-row {
       display: grid;
-      grid-template-columns: 1fr 360px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.14s, box-shadow 0.14s;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .kpi-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .bento-main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .bento-bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
 
-    .seating-date-indicator {
-      width: 100%;
-      text-align: center;
-      padding: 12px;
-      background: #e2e8f0;
-      color: #1e293b;
-      font-size: 1.25rem;
-      font-weight: 800;
-      border-radius: 8px;
-      letter-spacing: 2px;
-      margin-bottom: 16px;
-      user-select: none;
+    .mini-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
     }
 
-    .card {
-      background: var(--card-bg);
-      padding: 18px;
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge-blue { background: var(--present-bg); color: var(--present-text); }
+    .badge-red { background: var(--late-bg); color: var(--late-text); }
+    .badge-amber { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-green { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-slate { background: var(--unknown-bg); color: var(--unknown-text); }
+
+    .feed-item {
+      padding: 11px 14px;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .feed-item:last-child { margin-bottom: 0; }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 12px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
     }
 
-    .seating-grid {
+    /* ================= 早自修打卡 ================= */
+    .attendance-layout {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+    }
+
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
       gap: 10px;
     }
 
     .desk {
-      min-height: 96px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 9px;
-      padding: 6px 4px;
+      min-height: 92px;
+      border-radius: 12px;
+      padding: 8px 6px;
+      border: 1.5px solid var(--unknown-border);
+      background: var(--unknown-bg);
+      color: var(--unknown-text);
       display: flex;
       flex-direction: column;
-      justify-content: flex-start;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      gap: 5px;
       cursor: pointer;
-      background: #fafafa;
       user-select: none;
-      transition: all 0.15s ease-in-out;
+      transition: transform 0.12s, box-shadow 0.12s;
     }
 
     .desk:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      box-shadow: var(--shadow-md);
     }
 
-    .desk.unknown { 
-      background: var(--unknown-bg); 
-      border: 1.5px solid var(--unknown-border); 
-      color: var(--unknown-text); 
-    }
     .desk.present  { background: var(--present-bg); border-color: var(--present-border); color: var(--present-text); }
     .desk.late     { background: var(--late-bg); border-color: var(--late-border); color: var(--late-text); }
     .desk.sick     { background: var(--sick-bg); border-color: var(--sick-border); color: var(--sick-text); }
     .desk.personal { background: var(--personal-bg); border-color: var(--personal-border); color: var(--personal-text); }
     .desk.other    { background: var(--other-bg); border-color: var(--other-border); color: var(--other-text); }
+    .desk.unknown  { background: var(--unknown-bg); border-color: var(--unknown-border); color: var(--unknown-text); }
+
+    .desk-seat {
+      font-size: 0.78rem;
+      font-weight: 800;
+      opacity: 0.85;
+    }
 
     .desk-name {
-      text-align: center;
-      font-size: 0.98rem;
-      font-weight: 700;
+      font-size: 0.96rem;
+      font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 95%;
+      max-width: 100%;
+    }
+
+    .desk-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.85);
+      color: #0f172a;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .period-strip {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      width: 100%;
       margin-top: 2px;
     }
 
-    .period-matrix-8 {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: 1fr;
-      gap: 1.5px;
-      width: 100%;
-      height: 18px;
-      background: rgba(0, 0, 0, 0.08);
-      padding: 1.5px;
+    .period-dot {
+      height: 14px;
       border-radius: 3px;
-    }
-
-    .period-cell {
-      border-radius: 2px;
-      font-size: 0.58rem;
+      font-size: 0.56rem;
       font-weight: 800;
+      color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ffffff;
-      line-height: 1;
-      border: 1px solid rgba(0,0,0,0.12);
     }
+    .period-dot.p-present  { background: var(--present-solid); }
+    .period-dot.p-late     { background: var(--late-solid); }
+    .period-dot.p-sick     { background: var(--sick-solid); }
+    .period-dot.p-personal { background: var(--personal-solid); }
+    .period-dot.p-other    { background: var(--other-solid); }
+    .period-dot.p-unknown  { background: var(--unknown-solid); }
 
-    .period-cell.p-present  { background: var(--present-cell); }
-    .period-cell.p-late     { background: var(--late-cell); }
-    .period-cell.p-sick     { background: var(--sick-cell); }
-    .period-cell.p-personal { background: var(--personal-cell); }
-    .period-cell.p-other    { background: var(--other-cell); }
-    .period-cell.p-unknown  { background: var(--unknown-cell); color: #f8fafc; }
-
-    .status-badge {
-      font-size: 0.74rem;
-      text-align: center;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.92);
-      color: #1e293b;
-      font-weight: 700;
-      max-width: 95%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-    }
-
-    .desk.unknown .status-badge,
-    .desk.late .status-badge {
-      background: rgba(255,255,255,0.95);
-      color: #0f172a;
-    }
-
-    .stats-header-bar {
+    .stat-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      border-left: 4px solid var(--primary);
-      padding-left: 10px;
+      gap: 8px;
       margin-bottom: 14px;
     }
 
-    .stats-header-top {
+    .stat-row {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-    }
-
-    .stats-header-top h3 {
-      font-size: 1.15rem;
-      color: #1e293b;
-      font-weight: 800;
-    }
-
-    .stats-total-tag {
-      font-size: 0.95rem;
-      color: #334155;
-      display: flex;
       align-items: center;
-      gap: 4px;
-      font-weight: 600;
-    }
-
-    .stats-total-num {
-      color: #0284c7;
-      font-size: 1.25rem;
-      font-weight: 800;
-    }
-
-    .stats-card-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .stat-tile {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      padding: 9px 12px;
       border-radius: 10px;
-      padding: 12px 8px;
-      text-align: center;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      min-height: 80px;
-    }
-
-    .stat-tile-label {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
       font-size: 0.92rem;
       font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 4px;
     }
 
-    .stat-tile-num {
-      font-size: 1.45rem;
-      font-weight: 800;
-      line-height: 1;
-    }
-
-    .quick-settings-panel {
-      margin-top: 14px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .time-setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #334155;
-    }
-
-    .time-setting-row input[type="time"] {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 0.9rem;
-      outline: none;
-      font-family: inherit;
-    }
-
-    .embedded-history-card {
-      margin-top: 14px;
-      background: #ffffff;
-      border: 1px dashed #cbd5e1;
-      border-radius: 8px;
-      padding: 12px;
-    }
-
-    .embedded-history-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #334155;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* ================= 班級黑板樣式 ================= */
-    .blackboard-frame {
-      position: relative;
-      background: var(--board-border);
-      padding: 16px;
-      border-radius: 16px;
-      box-shadow: inset 0 0 10px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.12);
-    }
-
-    .blackboard-frame:fullscreen,
-    .blackboard-frame:-webkit-full-screen {
-      padding: 20px;
-      border-radius: 0;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .exit-fullscreen-btn {
-      display: none;
-      position: absolute;
-      top: 26px;
-      right: 28px;
-      z-index: 100;
-      background: rgba(0, 0, 0, 0.6);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      padding: 8px 18px;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-      backdrop-filter: blur(4px);
-      transition: all 0.2s;
-    }
-
-    .exit-fullscreen-btn:hover {
-      background: rgba(239, 68, 68, 0.85);
-      border-color: #ef4444;
-      color: #ffffff;
-    }
-
-    .blackboard-frame:fullscreen .exit-fullscreen-btn,
-    .blackboard-frame:-webkit-full-screen .exit-fullscreen-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .blackboard {
-      background: var(--board-bg);
-      border-radius: 8px;
-      padding: 22px;
-      color: var(--board-text);
-      min-height: 700px;
-      display: flex;
-      flex-direction: column;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.6);
-      border: 2px solid rgba(255,255,255,0.08);
-      flex: 1;
-    }
-
-    .board-main-layout {
+    /* ================= 通用表單 & 多選座號 ================= */
+    .two-col-layout {
       display: grid;
-      grid-template-columns: 105px 1fr 290px;
-      gap: 16px;
-      flex: 1;
-    }
-
-    .calendar-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding-top: 10px;
-      color: #e2e8f0;
-      user-select: none;
-      width: 100%;
-    }
-
-    .cal-year {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      opacity: 0.9;
-    }
-
-    .cal-big-number {
-      font-size: 3.8rem;
-      font-weight: 900;
-      line-height: 1.05;
-      letter-spacing: 1px;
-    }
-
-    .cal-divider {
-      width: 85%;
-      height: 3px;
-      background: rgba(255, 255, 255, 0.7);
-      margin: 8px 0;
-      border-radius: 2px;
-    }
-
-    .cal-week {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: 2px;
-      margin-top: 6px;
-      color: #cbd5e1;
-    }
-
-    .middle-tasks-col {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      min-width: 0;
-    }
-
-    .board-section-card {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      flex: 1;
-      height: 310px;
-    }
-
-    .section-title {
-      padding: 8px 16px;
-      font-size: 1.35rem;
-      font-weight: 800;
-      letter-spacing: 3px;
-      text-align: center;
-      background: rgba(0, 0, 0, 0.22);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      flex-shrink: 0;
-    }
-
-    .section-title.work { color: #93c5fd; }
-    .section-title.exam { color: #fca5a5; }
-    .section-title.remind { color: #86efac; }
-
-    .two-column-list-container {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px 36px;
-      padding: 12px 24px;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    .list-sub-col {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-around;
-      min-width: 0;
-    }
-
-    .task-item-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .task-item-number {
-      font-size: 28px;
-      font-weight: 400;
-      color: #f8fafc;
-      width: 38px;
-      text-align: right;
-      user-select: none;
-      flex-shrink: 0;
-      line-height: 1.2;
-    }
-
-    .task-item-input {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      font-size: 28px;
-      font-weight: 400;
-      line-height: 1.3;
-      padding: 2px 4px;
-      outline: none;
-      font-family: inherit;
-    }
-
-    .task-item-input:focus {
-      border-bottom-color: rgba(255, 255, 255, 0.5);
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 4px;
-    }
-
-    .task-item-input::placeholder {
-      color: rgba(255, 255, 255, 0.2);
-      font-size: 22px;
-      font-weight: 400;
-    }
-
-    .right-side-col {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      min-width: 0;
-    }
-
-    .remind-card {
-      flex: 1;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .remind-textarea {
-      flex: 1;
-      width: 100%;
-      background: transparent;
-      border: none;
-      color: #ffffff;
-      font-size: 1.3rem;
-      line-height: 1.7;
-      padding: 12px 14px;
-      resize: none;
-      outline: none;
-      white-space: pre-wrap;
-      font-family: inherit;
-      overflow: hidden;
-    }
-
-    .remind-textarea::placeholder {
-      color: rgba(255, 255, 255, 0.28);
-    }
-
-    .subject-scores-card {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      padding: 8px;
-    }
-
-    .score-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: center;
-      user-select: none;
-      table-layout: fixed;
-    }
-
-    .score-table th,
-    .score-table td {
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 6px 2px;
-      overflow: hidden;
-    }
-
-    .score-table th {
-      font-size: 0.95rem;
-      font-weight: 700;
-      background: rgba(0, 0, 0, 0.2);
-    }
-
-    .score-table th input {
-      background: transparent;
-      border: none;
-      font-size: inherit;
-      font-weight: inherit;
-      text-align: center;
-      width: 100%;
-      outline: none;
-      transition: color 0.2s;
-    }
-
-    .score-table th input.is-placeholder {
-      color: rgba(255, 255, 255, 0.35);
-      font-weight: 500;
-    }
-    .score-table th input.is-custom {
-      color: #f8fafc;
-      font-weight: 700;
-    }
-
-    .score-table td {
-      font-size: 24px;
-      font-weight: 400;
-      line-height: 1.2;
-      cursor: pointer;
-      transition: all 0.15s ease-in-out;
-    }
-
-    .score-table td:hover {
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .score-cell.zero {
-      color: rgba(255, 255, 255, 0.25);
-      font-weight: 400;
-    }
-    .score-cell.active {
-      color: #6ee7b7;
-      font-weight: 400;
-      text-shadow: 0 0 6px rgba(110, 231, 183, 0.35);
-    }
-
-    .board-footer {
-      margin-top: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-      opacity: 0.85;
-      padding-top: 6px;
-    }
-
-    /* ================= 作業訂正樣式 ================= */
-    .correction-container {
-      display: flex;
-      flex-direction: column;
+      grid-template-columns: 420px 1fr;
       gap: 16px;
     }
 
-    .correction-list {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .task-card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      border: 1px solid var(--border);
-      border-left: 5px solid var(--primary);
-    }
-
-    .task-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .field {
       margin-bottom: 14px;
-      flex-wrap: wrap;
-      gap: 10px;
     }
-
-    .task-title-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .task-date-tag {
-      font-size: 0.85rem;
-      background: #f1f5f9;
-      color: #475569;
-      border: 1px solid var(--border);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-weight: 500;
-    }
-
-    .task-title {
-      font-size: 1.15rem;
+    .field label {
+      display: block;
+      font-size: 0.88rem;
       font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.95rem;
       color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    .task-badge {
-      font-size: 0.85rem;
-      padding: 4px 10px;
-      border-radius: 20px;
-      background: #fee2e2;
-      color: #b91c1c;
-      font-weight: 600;
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    .task-badge.all-clear {
-      background: #dcfce7;
-      color: #15803d;
+    .pill-option {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .pill-option.selected {
+      background: var(--warn-solid);
+      border-color: var(--warn-solid);
+      color: #fff;
     }
 
     .seat-chip-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
     }
 
     .seat-chip {
-      width: 44px;
       height: 44px;
-      border-radius: 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 600;
-      font-size: 0.95rem;
       cursor: pointer;
       user-select: none;
-      transition: all 0.15s ease-in-out;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: #94a3b8;
+      transition: all 0.12s;
     }
 
-    .seat-chip.needs-fix {
-      background: #ef4444;
-      color: #ffffff;
-      border-color: #dc2626;
-      font-weight: bold;
-      box-shadow: 0 2px 4px rgba(239, 68, 68, 0.25);
+    .seat-chip:hover { transform: scale(1.04); }
+    .seat-chip.selected-amber {
+      background: var(--warn-solid);
+      border-color: var(--warn-solid);
+      color: #fff;
+    }
+    .seat-chip.selected-red {
+      background: var(--late-solid);
+      border-color: var(--late-solid);
+      color: #fff;
     }
 
-    .seat-chip:hover {
-      transform: scale(1.06);
-    }
-
-    .task-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    /* ================= 歷史紀錄與一週週報樣式 ================= */
-    .history-layout {
+    /* ================= 聯絡簿與作業 (清爽現代版) ================= */
+    .board-grid {
       display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 20px;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
     }
 
-    .history-panel-section {
-      margin-bottom: 20px;
+    .board-bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 2.25fr;
+      gap: 16px;
+      align-items: stretch;
     }
 
-    .history-result-box {
-      background: #fff;
+    .board-two-col-items {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+
+    .board-item-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .board-item-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+    }
+
+    .board-item-num {
+      width: 26px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .score-tile {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
       border-radius: 12px;
-      padding: 22px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      padding: 10px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .score-tile-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .score-tile-zh {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .score-tile-en {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: -0.2px;
+    }
+
+    .score-num-btn {
+      width: 100%;
+      margin-top: 2px;
+      padding: 8px 0;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      cursor: pointer;
       border: 1px solid var(--border);
     }
 
-    .history-tag-table {
+    .score-num-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #93c5fd;
+    }
+
+    /* ================= 作業訂正 ================= */
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .task-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .correction-seat-grid {
+      display: grid;
+      grid-template-columns: repeat(28, minmax(24px, 1fr));
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .correction-seat-grid .seat-chip {
+      height: 38px;
+      font-size: 0.82rem;
+      border-radius: 7px;
+      min-width: 24px;
+      padding: 0 2px;
+    }
+
+    /* ================= 週報 & 通知 ================= */
+    .report-table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 12px;
+      margin-top: 10px;
     }
-
-    .history-tag-table th,
-    .history-tag-table td {
-      border: 1px solid var(--border);
-      padding: 10px 14px;
+    .report-table th, .report-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
       text-align: left;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+    }
+    .report-table th {
+      color: var(--text-secondary);
+      font-weight: 700;
+      background: var(--surface-subtle);
     }
 
-    .history-tag-table th {
-      background: #f1f5f9;
-      color: #475569;
-      font-weight: 600;
+    .notice-box {
+      margin-top: 18px;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 14px;
+      padding: 16px;
     }
 
-    .history-board-preview {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-top: 14px;
+    .notice-box textarea {
+      min-height: 150px;
+      border-color: #bbf7d0;
+      margin-top: 10px;
+      line-height: 1.65;
     }
 
-    .history-board-col {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-    }
-
-    .history-board-col h4 {
-      font-size: 1rem;
-      margin-bottom: 8px;
-      border-bottom: 2px solid #cbd5e1;
-      padding-bottom: 4px;
-    }
-
-    /* ================= 彈窗樣式 ================= */
+    /* ================= 彈窗 ================= */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.55);
+      background: rgba(15, 23, 42, 0.55);
       align-items: center;
       justify-content: center;
-      z-index: 1000;
+      z-index: 200;
+      padding: 16px;
     }
 
-    .modal-content {
-      background: white;
-      border-radius: 14px;
+    .modal-card {
+      background: #fff;
+      border-radius: 18px;
       padding: 22px;
-      width: 92%;
+      width: 100%;
       max-width: 460px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      box-shadow: var(--shadow-md);
       max-height: 90vh;
       overflow-y: auto;
     }
 
-    .checkin-modal-container {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 14px;
-    }
-
-    .btn-live-checkin {
-      width: 100%;
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-      padding: 15px 16px;
-      border-radius: 10px;
-      font-size: 1.3rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
-      transition: background 0.15s;
-    }
-
-    .btn-live-checkin:hover {
-      background: #0369a1;
-    }
-
-    .checkin-grid-custom {
+    .modal-actions-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-    }
-
-    .btn-grid-action {
-      padding: 12px 4px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      font-size: 0.95rem;
-      font-weight: 700;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.15s;
-      user-select: none;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .btn-grid-action:hover {
-      filter: brightness(0.95);
-    }
-
-    .btn-grid-action.top-4 {
-      grid-column: span 1;
-    }
-
-    .btn-grid-action.bottom-2 {
-      grid-column: span 2;
-      padding: 13px 10px;
-      font-size: 1.05rem;
-    }
-
-    .btn-present { background: var(--present-bg); color: var(--present-text); border: 1px solid var(--present-border); }
-    .btn-late    { background: var(--late-bg); color: var(--late-text); border: 1px solid var(--late-border); }
-    .btn-sick    { background: var(--sick-bg); color: var(--sick-text); border: 1px solid var(--sick-border); }
-    .btn-personal{ background: var(--personal-bg); color: var(--personal-text); border: 1px solid var(--personal-border); }
-    .btn-other   { background: var(--other-bg); color: var(--other-text); border: 1px solid var(--other-border); }
-    .btn-unknown { background: var(--unknown-bg); color: var(--unknown-text); border: 1px solid var(--unknown-border); }
-
-    .period-leave-box {
-      background: #f8fafc;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .period-leave-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #1e293b;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .period-leave-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .period-leave-row select {
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      font-size: 0.95rem;
-      font-weight: 600;
-      background: #ffffff;
-      outline: none;
-    }
-
-    .btn-apply-leave {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-      transition: background 0.15s;
-    }
-    .btn-apply-leave:hover {
-      background: #1d4ed8;
-    }
-
-    .task-form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
       margin-top: 12px;
     }
 
-    .task-form-group label {
+    .status-action-btn {
+      padding: 11px 6px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      font-weight: 700;
       font-size: 0.9rem;
-      font-weight: 600;
-      color: #334155;
+      cursor: pointer;
     }
 
-    .task-form-group input,
-    .task-form-group select {
-      padding: 8px 12px;
-      border-radius: 6px;
+    /* 聯絡簿字體放大 */
+    #boardView .card-title {
+      font-size: 1.3rem;
+    }
+    #boardView .board-item-num {
+      width: 32px;
+      font-size: 1.2rem;
+    }
+    #boardView input[type="text"] {
+      font-size: 1.25rem;
+      padding: 10px 14px;
+      font-weight: 600;
+    }
+    #boardView textarea {
+      font-size: 1.25rem;
+      line-height: 1.7;
+      font-weight: 600;
+    }
+    #boardView .score-tile-zh {
+      font-size: 1.05rem;
+    }
+    #boardView .score-tile-en {
+      font-size: 0.78rem;
+    }
+    #boardView .score-num-btn {
+      font-size: 1.75rem;
+      padding: 8px 0;
+    }
+
+    /* 全螢幕投影聯絡簿 */
+    .board-fs-bar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 14px 22px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      font-size: 1rem;
-      outline: none;
-      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .board-fs-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .board-fs-date {
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-left: 12px;
+    }
+    #boardView.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: var(--bg);
+      padding: 24px 32px;
+      overflow-y: auto;
+    }
+    #boardView.is-fullscreen .board-fs-bar {
+      display: flex;
+    }
+    #boardView.is-fullscreen .card-title {
+      font-size: 1.6rem;
+    }
+    #boardView.is-fullscreen .board-item-num {
+      width: 38px;
+      font-size: 1.5rem;
+    }
+    #boardView.is-fullscreen input[type="text"] {
+      font-size: 1.6rem;
+      padding: 12px 16px;
+    }
+    #boardView.is-fullscreen textarea {
+      font-size: 1.55rem;
+      line-height: 1.75;
+      min-height: 220px;
+    }
+    #boardView.is-fullscreen .score-tile-zh {
+      font-size: 1.25rem;
+    }
+    #boardView.is-fullscreen .score-tile-en {
+      font-size: 0.9rem;
+    }
+    #boardView.is-fullscreen .score-num-btn {
+      font-size: 2.1rem;
+      padding: 10px 0;
+    }
+
+    /* 整潔節數按鈕 */
+    .period-pill-option {
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .period-pill-option.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* ================= RWD：手機 / 平板 ================= */
+    @media (max-width: 1100px) {
+      .bento-kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .bento-main-grid, .bento-bottom-grid { grid-template-columns: 1fr; }
+      .attendance-layout, .two-col-layout { grid-template-columns: 1fr; }
+      .board-grid, .board-bottom-row { grid-template-columns: 1fr; }
+      .score-grid { grid-template-columns: repeat(4, 1fr); }
+      .seat-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        padding: 10px 12px;
+        gap: 8px;
+        overflow-x: auto;
+      }
+      .brand, .nav-section-label, .sidebar-footer { display: none; }
+      .nav-list {
+        flex-direction: row;
+        gap: 6px;
+        width: max-content;
+      }
+      .nav-btn {
+        width: auto;
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        white-space: nowrap;
+      }
+      .main-area {
+        margin-left: 0;
+        width: 100%;
+        padding: 16px 14px 36px;
+      }
+      .score-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- 頂部主導航列 -->
-    <header class="main-header">
-      <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchView('seating')">每日出缺勤</button>
-        <button class="tab-btn" onclick="switchView('blackboard')">班級黑板 (聯絡簿)</button>
-        <button class="tab-btn" onclick="switchView('corrections')">作業訂正追蹤</button>
-        <button class="tab-btn" onclick="switchView('history')">歷史紀錄與一週週報</button>
-      </div>
+  <!-- 左側導航欄 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">818 班務中心</div>
+      <div class="brand-sub">同德國中・28 人日常整合</div>
+    </div>
 
-      <!-- 1. 每日出缺勤 -->
-      <div class="toolbar-actions" id="seatingMainActions">
-        <button class="btn-action" onclick="openRosterConfig()">編輯學生名單</button>
-        <div class="sync-status-indicator" onclick="manualSyncAll()" title="點擊立即儲存並與雲端即時同步">
-          <div class="status-dot syncing sync-dot-el"></div>
-          <span class="sync-text-el">連線中...</span>
+    <div class="nav-section-label">日常時間軸</div>
+    <nav class="nav-list">
+      <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+        <span class="nav-icon">📊</span><span>今日總覽</span>
+      </button>
+      <button class="nav-btn" data-view="attendance" onclick="switchView('attendance')">
+        <span class="nav-icon">⏱</span><span>出缺席</span>
+      </button>
+      <button class="nav-btn" data-view="cleaning" onclick="switchView('cleaning')">
+        <span class="nav-icon">🧹</span><span>整潔</span>
+      </button>
+      <button class="nav-btn" data-view="board" onclick="switchView('board')">
+        <span class="nav-icon">📝</span><span>聯絡簿</span>
+      </button>
+      <button class="nav-btn" data-view="corrections" onclick="switchView('corrections')">
+        <span class="nav-icon">📌</span><span>作業</span>
+      </button>
+      <button class="nav-btn" data-view="conduct" onclick="switchView('conduct')">
+        <span class="nav-icon">🔔</span><span>秩序</span>
+      </button>
+      <button class="nav-btn" data-view="reports" onclick="switchView('reports')">
+        <span class="nav-icon">📨</span><span>週報與通知</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button type="button" class="sync-pill" onclick="manualSyncAll()" title="點擊立即同步至 Firebase">
+        <span class="status-dot syncing sync-dot-el"></span>
+        <span class="sync-text-el">連線中...</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 右側主內容區 -->
+  <main class="main-area">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="pageTitle">今日總覽</h1>
+        <div class="topbar-date" id="todayDateLabel">載入中...</div>
+      </div>
+      <div class="topbar-actions" id="topbarActions"></div>
+    </div>
+
+    <!-- 1. 今日總覽儀表板 (Bento Grid) -->
+    <section id="dashboardView" class="view-panel active">
+      <div class="bento-kpi-row">
+        <div class="kpi-card" onclick="switchView('attendance')">
+          <div class="kpi-label"><span>準時到校</span><span>⏱</span></div>
+          <div class="kpi-value" style="color: var(--present-solid);" id="kpiPresent">0 / 28</div>
+          <div class="kpi-sub" id="kpiAttSub">未到 28 人</div>
+        </div>
+        <div class="kpi-card" onclick="switchView('attendance')">
+          <div class="kpi-label"><span>遲到 / 請假</span><span>⚠️</span></div>
+          <div class="kpi-value" style="color: var(--late-solid);" id="kpiLateLeave">0</div>
+          <div class="kpi-sub" id="kpiLateLeaveSub">遲到 0・病假 0・事假 0</div>
+        </div>
+        <div class="kpi-card" onclick="switchView('cleaning')">
+          <div class="kpi-label"><span>整潔</span><span>🧹</span></div>
+          <div class="kpi-value" style="color: var(--warn-solid);" id="kpiCleaning">合格</div>
+          <div class="kpi-sub" id="kpiCleaningSub">無異常紀錄</div>
+        </div>
+        <div class="kpi-card" onclick="switchView('corrections')">
+          <div class="kpi-label"><span>待訂正 / 欠交</span><span>📌</span></div>
+          <div class="kpi-value" style="color: var(--primary);" id="kpiCorrections">0 項</div>
+          <div class="kpi-sub" id="kpiCorrectionsSub">共 0 人次未完成</div>
         </div>
       </div>
 
-      <!-- 2. 班級黑板 -->
-      <div class="toolbar-actions" id="blackboardMainActions" style="display: none;">
-        <button class="btn-action" onclick="toggleBlackboardFullscreen()">⛶ 全螢幕投影</button>
-        <button class="btn-action" onclick="clearBoardText()">清空今日黑板</button>
-        <div class="sync-status-indicator" onclick="manualSyncAll()" title="點擊立即儲存並與雲端即時同步">
-          <div class="status-dot syncing sync-dot-el"></div>
-          <span class="sync-text-el">連線中...</span>
-        </div>
-      </div>
-
-      <!-- 3. 作業訂正 -->
-      <div class="toolbar-actions" id="correctionMainActions" style="display: none;">
-        <button class="btn-action btn-primary" onclick="openNewTaskModal()">+ 新增訂正項目</button>
-        <div class="sync-status-indicator" onclick="manualSyncAll()" title="點擊立即儲存並與雲端即時同步">
-          <div class="status-dot syncing sync-dot-el"></div>
-          <span class="sync-text-el">連線中...</span>
-        </div>
-      </div>
-
-      <!-- 歷史紀錄工具 -->
-      <div class="toolbar-actions" id="historyMainActions" style="display: none;">
-        <input type="file" id="historyFileInput" accept=".json" style="display: none;" onchange="handleImportFile(event)" />
-        <button class="btn-action" onclick="triggerImportFileInput()">📥 匯入歷史備份 (.json)</button>
-        <button class="btn-action" onclick="exportHistoryData()">匯出歷史備份 (.json)</button>
-      </div>
-    </header>
-
-    <!-- 視圖一：每日出缺勤 -->
-    <div id="seatingView" class="view-panel active">
-      <div class="seat-layout">
+      <div class="bento-main-grid">
         <div class="card">
-          <div class="seating-date-indicator" id="seatingTopDateBanner">載入中...</div>
-          <div class="seating-grid" id="seatingGrid"></div>
+          <div class="card-header">
+            <div class="card-title">📋 今日聯絡簿重點</div>
+            <button class="card-link" onclick="switchView('board')">前往編輯 ➔</button>
+          </div>
+          <div id="bentoBoardPreview"></div>
         </div>
 
-        <div>
-          <div class="card">
-            <div class="stats-header-bar">
-              <div class="stats-header-top">
-                <h3>今日出缺席統計</h3>
-                <div class="stats-total-tag">全班 <span class="stats-total-num" id="totalCount">0</span> 人</div>
-              </div>
-            </div>
-
-            <div class="stats-card-grid">
-              <div class="stat-tile">
-                <div class="stat-tile-label">準時出席</div>
-                <div class="stat-tile-num" id="presentCount" style="color: #0284c7;">0</div>
-              </div>
-              <div class="stat-tile">
-                <div class="stat-tile-label">遲到人數</div>
-                <div class="stat-tile-num" id="lateCount" style="color: #991b1b;">0</div>
-              </div>
-
-              <div class="stat-tile">
-                <div class="stat-tile-label">病假</div>
-                <div class="stat-tile-num" id="sickCount" style="color: #be123c;">0</div>
-              </div>
-              <div class="stat-tile">
-                <div class="stat-tile-label">事假</div>
-                <div class="stat-tile-num" id="personalCount" style="color: #15803d;">0</div>
-              </div>
-
-              <div class="stat-tile">
-                <div class="stat-tile-label">未到/不明</div>
-                <div class="stat-tile-num" id="unknownCount" style="color: #334155;">0</div>
-              </div>
-              <div class="stat-tile">
-                <div class="stat-tile-label">其他</div>
-                <div class="stat-tile-num" id="otherCount" style="color: #7c3aed;">0</div>
-              </div>
-            </div>
-
-            <div class="quick-settings-panel">
-              <div class="time-setting-row">
-                <span>⏰ 遲到判定門檻：</span>
-                <input type="time" id="lateThresholdInput" value="07:40" onchange="saveLateThreshold()" />
-              </div>
-              <button class="btn-action" style="width: 100%;" onclick="resetAttendanceToUnknown()">全部重設為未到</button>
-            </div>
-
-            <div class="embedded-history-card">
-              <div class="embedded-history-title">
-                <span>📅 歷史出勤速查</span>
-                <button class="btn-action" style="padding: 3px 8px; font-size: 0.8rem;" onclick="quickJumpToHistory()">完整紀錄 ➔</button>
-              </div>
-              <div style="display: flex; gap: 6px;">
-                <input type="date" id="quickSeatingDate" style="flex: 1; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.9rem;" />
-                <button class="btn-action" style="padding: 4px 10px; font-size: 0.9rem;" onclick="queryQuickSeatingHistory()">查詢</button>
-              </div>
-              <div id="quickHistoryResult" style="margin-top: 8px; font-size: 0.85rem; color: #475569; line-height: 1.5; min-height: 24px;"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 視圖二：班級黑板 -->
-    <div id="blackboardView" class="view-panel">
-      <div class="blackboard-frame" id="blackboardContainer">
-        <button class="exit-fullscreen-btn" onclick="exitBlackboardFullscreen()" title="按 ESC 或點擊此處退出全螢幕">
-          ✕ 退出全螢幕
-        </button>
-
-        <div class="blackboard">
-          <div class="board-main-layout">
-            <div class="calendar-col">
-              <div class="cal-year" id="calYearDisplay">2026 年</div>
-              <div class="cal-big-number" id="calMonthDisplay">09</div>
-              <div class="cal-divider"></div>
-              <div class="cal-big-number" id="calDayDisplay">08</div>
-              <div class="cal-week" id="calWeekDisplay">星期二</div>
-            </div>
-
-            <div class="middle-tasks-col">
-              <div class="board-section-card">
-                <div class="section-title work">作業 / 繳交</div>
-                <div class="two-column-list-container">
-                  <div class="list-sub-col">
-                    <div class="task-item-row"><span class="task-item-number">1.</span><input type="text" id="hw_item_1" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 1)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">2.</span><input type="text" id="hw_item_2" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 2)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">3.</span><input type="text" id="hw_item_3" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 3)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">4.</span><input type="text" id="hw_item_4" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 4)" oninput="autoSaveBoard()" /></div>
-                  </div>
-                  <div class="list-sub-col">
-                    <div class="task-item-row"><span class="task-item-number">5.</span><input type="text" id="hw_item_5" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 5)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">6.</span><input type="text" id="hw_item_6" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 6)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">7.</span><input type="text" id="hw_item_7" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 7)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">8.</span><input type="text" id="hw_item_8" class="task-item-input" onkeydown="handleRowEnter(event, 'hw_item_', 8)" oninput="autoSaveBoard()" /></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="board-section-card">
-                <div class="section-title exam">測驗 / 考程</div>
-                <div class="two-column-list-container">
-                  <div class="list-sub-col">
-                    <div class="task-item-row"><span class="task-item-number">1.</span><input type="text" id="exam_item_1" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 1)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">2.</span><input type="text" id="exam_item_2" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 2)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">3.</span><input type="text" id="exam_item_3" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 3)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">4.</span><input type="text" id="exam_item_4" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 4)" oninput="autoSaveBoard()" /></div>
-                  </div>
-                  <div class="list-sub-col">
-                    <div class="task-item-row"><span class="task-item-number">5.</span><input type="text" id="exam_item_5" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 5)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">6.</span><input type="text" id="exam_item_6" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 6)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">7.</span><input type="text" id="exam_item_7" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 7)" oninput="autoSaveBoard()" /></div>
-                    <div class="task-item-row"><span class="task-item-number">8.</span><input type="text" id="exam_item_8" class="task-item-input" onkeydown="handleRowEnter(event, 'exam_item_', 8)" oninput="autoSaveBoard()" /></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="right-side-col">
-              <div class="remind-card">
-                <div class="section-title remind">提醒 / 攜帶</div>
-                <textarea 
-                  id="boardNotice" 
-                  class="remind-textarea" 
-                  placeholder="點擊輸入提醒叮嚀...&#10;1. 帶童軍繩、彩色筆&#10;2. 發下家長通知單" 
-                  oninput="autoSaveBoard()"
-                ></textarea>
-              </div>
-
-              <div class="subject-scores-card">
-                <table class="score-table">
-                  <tr>
-                    <th><input type="text" id="sub_name_0" value="國" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_1" value="英" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_2" value="數" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_3" value="理" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_4" value="歷" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                  </tr>
-                  <tr>
-                    <td id="sub_score_0" class="score-cell zero" onclick="cycleScore(0)">0</td>
-                    <td id="sub_score_1" class="score-cell zero" onclick="cycleScore(1)">0</td>
-                    <td id="sub_score_2" class="score-cell zero" onclick="cycleScore(2)">0</td>
-                    <td id="sub_score_3" class="score-cell zero" onclick="cycleScore(3)">0</td>
-                    <td id="sub_score_4" class="score-cell zero" onclick="cycleScore(4)">0</td>
-                  </tr>
-
-                  <tr>
-                    <th><input type="text" id="sub_name_5" value="地" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_6" value="公" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_7" value="輸入" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_8" value="輸入" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                    <th><input type="text" id="sub_name_9" value="輸入" oninput="updateSubjectInputStyle(this); autoSaveBoard();" /></th>
-                  </tr>
-                  <tr>
-                    <td id="sub_score_5" class="score-cell zero" onclick="cycleScore(5)">0</td>
-                    <td id="sub_score_6" class="score-cell zero" onclick="cycleScore(6)">0</td>
-                    <td id="sub_score_7" class="score-cell zero" onclick="cycleScore(7)">0</td>
-                    <td id="sub_score_8" class="score-cell zero" onclick="cycleScore(8)">0</td>
-                    <td id="sub_score_9" class="score-cell zero" onclick="cycleScore(9)">0</td>
-                  </tr>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="board-footer">
-            <span>Firebase 即時雙向同步 | 每日 18:00 自動備份 | 00:00 換日封存</span>
-            <span id="saveNotice">已同步</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 視圖三：作業訂正追蹤 -->
-    <div id="correctionsView" class="view-panel">
-      <div class="correction-container">
-        <div class="correction-list" id="correctionList"></div>
-      </div>
-    </div>
-
-    <!-- 視圖四：歷史紀錄與一週週報 -->
-    <div id="historyView" class="view-panel">
-      <div class="history-layout">
         <div class="card">
-          <div class="history-panel-section">
-            <h3 style="font-size: 1.15rem; color: #1e293b; border-left: 4px solid var(--primary); padding-left: 8px; margin-bottom: 12px;">📅 依特定日期查詢日誌</h3>
-            <div class="task-form-group">
-              <label for="historyDateSelect">選擇歷史日期：</label>
-              <input type="date" id="historyDateSelect" onchange="queryHistoryByDate()" />
+          <div class="card-header">
+            <div class="card-title">⏱ 出缺勤異常座號</div>
+            <button class="card-link" onclick="switchView('attendance')">前往打卡 ➔</button>
+          </div>
+          <div id="bentoAttendancePreview"></div>
+        </div>
+      </div>
+
+      <div class="bento-bottom-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧹 今日整潔</div>
+            <button class="card-link" onclick="switchView('cleaning')">前往登記 ➔</button>
+          </div>
+          <div id="bentoCleaningPreview"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔔 最新秩序回報</div>
+            <button class="card-link" onclick="switchView('conduct')">查看全部 ➔</button>
+          </div>
+          <div id="bentoConductPreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 早自修打卡 -->
+    <section id="attendanceView" class="view-panel">
+      <div class="attendance-layout">
+        <div class="card">
+          <div class="seat-grid" id="seatingGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">今日統計</div>
+            <span class="badge badge-blue" id="attTotalBadge">共 28 人</span>
+          </div>
+          <div class="stat-list">
+            <div class="stat-row"><span>準時出席</span><span style="color:var(--present-solid)" id="statPresent">0</span></div>
+            <div class="stat-row"><span>遲到</span><span style="color:var(--late-solid)" id="statLate">0</span></div>
+            <div class="stat-row"><span>病假</span><span style="color:var(--sick-solid)" id="statSick">0</span></div>
+            <div class="stat-row"><span>事假</span><span style="color:var(--personal-solid)" id="statPersonal">0</span></div>
+            <div class="stat-row"><span>其他假</span><span style="color:var(--other-solid)" id="statOther">0</span></div>
+            <div class="stat-row"><span>未到 / 不明</span><span style="color:var(--unknown-solid)" id="statUnknown">0</span></div>
+          </div>
+
+          <div class="field">
+            <label for="lateThresholdInput">⏰ 遲到判定門檻</label>
+            <input type="time" id="lateThresholdInput" value="07:40" onchange="saveLateThreshold()" />
+          </div>
+          <button class="btn btn-danger-ghost" style="width:100%;" onclick="resetAttendanceToUnknown()">全部重設為未到</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 早自修整潔異常 -->
+    <section id="cleaningView" class="view-panel">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">登記整潔</div>
+            <span class="badge badge-amber">預設全班合格</span>
+          </div>
+
+          <div class="field">
+            <label for="cleaningDateInput">紀錄日期</label>
+            <input type="date" id="cleaningDateInput" onchange="renderCleaningView()" />
+          </div>
+
+          <div class="field">
+            <label>節數</label>
+            <div class="pill-group" id="cleaningPeriodGrid">
+              <button type="button" class="period-pill-option selected" onclick="selectCleaningPeriod(this, '早自習')">早自習</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第1節')">第1節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第2節')">第2節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第3節')">第3節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第4節')">第4節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '中午')">中午</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第5節')">第5節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第6節')">第6節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第7節')">第7節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '第8節')">第8節</button>
+              <button type="button" class="period-pill-option" onclick="selectCleaningPeriod(this, '放學')">放學</button>
             </div>
           </div>
 
-          <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;" />
-
-          <div class="history-panel-section">
-            <h3 style="font-size: 1.15rem; color: #1e293b; border-left: 4px solid #10b981; padding-left: 8px; margin-bottom: 12px;">👤 學生個人一週綜合週報</h3>
-            
-            <div class="task-form-group">
-              <label for="historyStudentSelect">選擇學生姓名：</label>
-              <select id="historyStudentSelect" onchange="queryStudentWeeklyReport()">
-                <option value="">-- 請選擇學生 --</option>
-              </select>
-            </div>
-
-            <div class="task-form-group" style="margin-top: 10px;">
-              <label for="historyWeekDateSelect">選擇該週內任一天 (自動對應週一~週五)：</label>
-              <input type="date" id="historyWeekDateSelect" onchange="queryStudentWeeklyReport()" />
+          <div class="field">
+            <label>1. 異常項目</label>
+            <div class="pill-group" id="cleaningCategoryGrid">
+              <button type="button" class="pill-option selected" onclick="selectCleaningCategory(this, '未搬椅子')">未搬椅子</button>
+              <button type="button" class="pill-option" onclick="selectCleaningCategory(this, '未做打掃工作')">未做打掃工作</button>
+              <button type="button" class="pill-option" onclick="selectCleaningCategory(this, '打掃工作隨便')">打掃工作隨便</button>
+              <button type="button" class="pill-option" onclick="selectCleaningCategory(this, '座位周邊雜亂')">座位周邊雜亂</button>
+              <button type="button" class="pill-option" onclick="selectCleaningCategory(this, '其他')">其他</button>
             </div>
           </div>
 
-          <div style="margin-top: 20px; font-size: 0.85rem; color: #64748b; line-height: 1.6; background: #f8fafc; padding: 12px; border-radius: 8px;">
-            💡 <strong>週報功能說明：</strong><br/>
-            選擇學生並挑選該週某一天後，系統會自動呈現該生**週一至週五的出缺勤紀錄**，以及這段期間內**所有欠交未完成的作業訂正清單**！
+          <div class="field">
+            <label for="cleaningNoteInput">補充說明（選填）</label>
+            <input type="text" id="cleaningNoteInput" placeholder="例如：紙屑未掃淨、未完成補掃" />
+          </div>
+
+          <div class="field">
+            <label>2. 點選座號（可多選）</label>
+            <div class="seat-chip-grid" id="cleaningSeatGrid"></div>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;" onclick="addCleaningRecord()">+ 新增異常紀錄</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="cleaningListTitle">當日紀錄</div>
+            <button class="btn btn-sm btn-danger-ghost" onclick="clearTodayCleaning()">清空為全班合格</button>
+          </div>
+          <div id="cleaningRecordList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 聯絡簿 -->
+    <section id="boardView" class="view-panel">
+      <div class="board-fs-bar">
+        <div style="display:flex; align-items:baseline; flex-wrap:wrap;">
+          <span class="board-fs-title">📝 聯絡簿</span>
+          <span class="board-fs-date" id="boardFsDateLabel"></span>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="toggleBoardFullscreen()" style="font-size:1rem; padding:10px 18px;">✕ 解除全螢幕</button>
+      </div>
+      <div class="board-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📘 作業 Homework</div>
+          </div>
+          <div id="hwInputsContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📕 測驗 Tests</div>
+          </div>
+          <div id="examInputsContainer"></div>
+        </div>
+      </div>
+
+      <div class="board-bottom-row">
+        <div class="card" style="display:flex; flex-direction:column;">
+          <div class="card-header">
+            <div class="card-title">📗 生活札記 (小日記)</div>
+          </div>
+          <textarea id="boardNotice" style="flex:1; min-height: 120px;" placeholder="輸入今日生活札記／小日記題目..." oninput="autoSaveBoard()"></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔢 各科 表現</div>
+            <span style="font-size:0.85rem; color:var(--text-muted);">點擊數字循環 0–5</span>
+          </div>
+          <div class="score-grid" id="subjectScoreGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 作業訂正追蹤 -->
+    <section id="correctionsView" class="view-panel">
+      <div id="correctionList"></div>
+    </section>
+
+    <!-- 6. 任課秩序回報總覽 -->
+    <section id="conductView" class="view-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔔 任課老師秩序紀錄（與 conduct.html 同步）</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="date" id="conductFilterDate" style="width:auto;" onchange="renderConductView()" />
+            <a class="btn btn-sm btn-primary" href="conduct.html" target="_blank" style="text-decoration:none;">開啟快填頁 ↗</a>
+          </div>
+        </div>
+        <div id="conductListContainer"></div>
+      </div>
+    </section>
+
+    <!-- 7. 週報與家長通知 -->
+    <section id="reportsView" class="view-panel">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">📅 依日期查詢日誌</div>
+          <div class="field">
+            <label for="historyDateSelect">選擇日期</label>
+            <input type="date" id="historyDateSelect" onchange="queryHistoryByDate()" />
+          </div>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;" />
+
+          <div class="card-title" style="margin-bottom:12px;">👤 學生一週綜合週報</div>
+          <div class="field">
+            <label for="historyStudentSelect">選擇學生</label>
+            <select id="historyStudentSelect" onchange="queryStudentWeeklyReport()">
+              <option value="">-- 請選擇學生 --</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="historyWeekDateSelect">選擇該週任一天（對應週一～週五）</label>
+            <input type="date" id="historyWeekDateSelect" onchange="queryStudentWeeklyReport()" />
           </div>
         </div>
 
-        <div class="history-result-box" id="historyResultDisplay">
-          <div style="text-align: center; color: #94a3b8; padding: 60px 0;">
-            👈 請由左側選擇查詢條件
-          </div>
+        <div class="card" id="reportResultBox">
+          <div class="empty-state">請從左側選擇日期或學生查看紀錄</div>
         </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 打卡彈窗 -->
+  <div class="modal" id="studentModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;">
+        <h3 id="modalStudentName" style="font-size:1.25rem; font-weight:800;">學生</h3>
+        <span id="modalCurrentStatus" class="badge badge-slate">未到</span>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%; padding:14px; font-size:1.1rem;" onclick="checkInCurrentTime()">
+        ⏱ 現在時間打卡 <span id="liveCurrentTime"></span>
+      </button>
+
+      <div class="modal-actions-grid">
+        <button class="status-action-btn" style="background:var(--present-bg);color:var(--present-text);border-color:var(--present-border);" onclick="updateStatus('present')">出席</button>
+        <button class="status-action-btn" style="background:var(--late-bg);color:var(--late-text);border-color:var(--late-border);" onclick="updateStatus('late')">遲到</button>
+        <button class="status-action-btn" style="background:var(--sick-bg);color:var(--sick-text);border-color:var(--sick-border);" onclick="updateStatus('sick')">病假</button>
+        <button class="status-action-btn" style="background:var(--personal-bg);color:var(--personal-text);border-color:var(--personal-border);" onclick="updateStatus('personal')">事假</button>
+        <button class="status-action-btn" style="grid-column:span 2;background:var(--other-bg);color:var(--other-text);border-color:var(--other-border);" onclick="updateStatus('other')">其他假</button>
+        <button class="status-action-btn" style="grid-column:span 2;background:var(--unknown-bg);color:var(--unknown-text);border-color:var(--unknown-border);" onclick="updateStatus('unknown')">設為未到</button>
+      </div>
+
+      <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border-strong);">
+        <div style="font-size:0.86rem; font-weight:700; color:var(--text-secondary); margin-bottom:8px;">中途分節請假（第 1～8 節）</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <select id="leaveStartPeriod"></select>
+          <select id="leaveEndPeriod"></select>
+          <select id="leavePeriodType">
+            <option value="sick">病假</option>
+            <option value="personal">事假</option>
+            <option value="other">其他假</option>
+            <option value="present">出席</option>
+          </select>
+        </div>
+        <button class="btn" style="width:100%; margin-top:8px;" onclick="applyPeriodLeave()">套用分節狀態</button>
+      </div>
+
+      <div style="margin-top:14px; text-align:right;">
+        <button class="btn btn-sm" onclick="closeModal()">關閉</button>
       </div>
     </div>
   </div>
 
-  <!-- 新增作業訂正彈窗 -->
-  <div class="modal" id="newTaskModal">
-    <div class="modal-content">
-      <h3 style="font-size: 1.2rem; margin-bottom: 6px;">新增作業訂正項目</h3>
-      
-      <div class="task-form-group">
-        <label for="taskDateInput">指派 / 記錄日期：</label>
+  <!-- 新增/編輯訂正彈窗 -->
+  <div class="modal" id="taskModal">
+    <div class="modal-card">
+      <h3 id="taskModalTitle" style="font-size:1.15rem; font-weight:800; margin-bottom:14px;">新增訂正項目</h3>
+      <input type="hidden" id="taskEditId" />
+      <div class="field">
+        <label for="taskDateInput">日期</label>
         <input type="date" id="taskDateInput" />
       </div>
-
-      <div class="task-form-group">
-        <label for="taskTitleInput">作業或測驗名稱：</label>
-        <input type="text" id="taskTitleInput" placeholder="例如：數學作業簿 P.18、英文單字訂正" />
+      <div class="field">
+        <label for="taskTitleInput">作業或測驗名稱</label>
+        <input type="text" id="taskTitleInput" placeholder="例如：數學習作 P.20~22" />
       </div>
-
-      <div style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="btn-action" onclick="closeNewTaskModal()">取消</button>
-        <button class="btn-action btn-primary" onclick="confirmAddTask()">確定建立</button>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeTaskModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmSaveTask()">儲存</button>
       </div>
     </div>
   </div>
 
-  <!-- 編輯現有作業訂正彈窗 -->
-  <div class="modal" id="editTaskModal">
-    <div class="modal-content">
-      <h3 style="font-size: 1.2rem; margin-bottom: 6px;">編輯作業訂正項目</h3>
-      <input type="hidden" id="editTaskIdInput" />
-      
-      <div class="task-form-group">
-        <label for="editTaskDateInput">指派 / 記錄日期：</label>
-        <input type="date" id="editTaskDateInput" />
-      </div>
-
-      <div class="task-form-group">
-        <label for="editTaskTitleInput">作業或測驗名稱：</label>
-        <input type="text" id="editTaskTitleInput" />
-      </div>
-
-      <div style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="btn-action" onclick="closeEditTaskModal()">取消</button>
-        <button class="btn-action btn-primary" onclick="confirmEditTask()">儲存修改</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 點名與打卡彈窗 -->
-  <div class="modal" id="studentModal">
-    <div class="modal-content">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-        <h3 id="modalStudentName" style="font-size: 1.3rem; color: #0f172a;">學生姓名</h3>
-        <span id="modalCurrentStatus" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">目前：未到 / 不明</span>
-      </div>
-      
-      <div class="checkin-modal-container">
-        <div id="modalFirstCheckinView" style="display: flex; flex-direction: column; gap: 10px;">
-          <button class="btn-live-checkin" onclick="checkInCurrentTime()">
-            <span>⏱ 現在時間打卡</span><span id="liveCurrentTime"></span>
-          </button>
-
-          <div class="checkin-grid-custom">
-            <button class="btn-grid-action btn-sick top-4" onclick="updateStatus('sick')">病假</button>
-            <button class="btn-grid-action btn-personal top-4" onclick="updateStatus('personal')">事假</button>
-            <button class="btn-grid-action btn-other top-4" onclick="updateStatus('other')">其他假</button>
-            <button class="btn-grid-action btn-unknown top-4" onclick="updateStatus('unknown')">設為未到</button>
-
-            <button class="btn-grid-action btn-present bottom-2" onclick="updateStatus('present')">手動 出席</button>
-            <button class="btn-grid-action btn-late bottom-2" onclick="updateStatus('late')">手動 遲到</button>
-          </div>
-        </div>
-
-        <div id="modalSubsequentCheckinView" style="display: none; flex-direction: column; gap: 10px;">
-          <div class="period-leave-box">
-            <div class="period-leave-title">
-              <span>✏️ 變更節次出缺勤 (一天8節)</span>
-              <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">自由設定中途請假/到校</span>
-            </div>
-
-            <div class="period-leave-row">
-              <div>
-                <span>從：</span>
-                <select id="leaveStartPeriod">
-                  <option value="1">第 1 節</option>
-                  <option value="2">第 2 節</option>
-                  <option value="3">第 3 節</option>
-                  <option value="4" selected>第 4 節</option>
-                  <option value="5">第 5 節</option>
-                  <option value="6">第 6 節</option>
-                  <option value="7">第 7 節</option>
-                  <option value="8">第 8 節</option>
-                </select>
-              </div>
-
-              <div>
-                <span>至：</span>
-                <select id="leaveEndPeriod">
-                  <option value="1">第 1 節</option>
-                  <option value="2">第 2 節</option>
-                  <option value="3">第 3 節</option>
-                  <option value="4">第 4 節</option>
-                  <option value="5">第 5 節</option>
-                  <option value="6">第 6 節</option>
-                  <option value="7">第 7 節</option>
-                  <option value="8" selected>第 8 節</option>
-                </select>
-              </div>
-
-              <div>
-                <span>變更為：</span>
-                <select id="leavePeriodType">
-                  <option value="sick" selected>病假</option>
-                  <option value="personal">事假</option>
-                  <option value="other">其他假</option>
-                  <option value="present">出席</option>
-                </select>
-              </div>
-            </div>
-
-            <button class="btn-apply-leave" onclick="applyPeriodLeave()">確定變更節次</button>
-          </div>
-
-          <div style="border-top: 1px dashed #cbd5e1; padding-top: 10px;">
-            <div style="font-size: 0.85rem; font-weight: bold; color: #64748b; margin-bottom: 6px;">或者變更全天狀態：</div>
-            <div class="checkin-grid-custom">
-              <button class="btn-grid-action btn-sick top-4" style="padding: 6px;" onclick="updateStatus('sick')">病假</button>
-              <button class="btn-grid-action btn-personal top-4" style="padding: 6px;" onclick="updateStatus('personal')">事假</button>
-              <button class="btn-grid-action btn-other top-4" style="padding: 6px;" onclick="updateStatus('other')">其他假</button>
-              <button class="btn-grid-action btn-unknown top-4" style="padding: 6px;" onclick="updateStatus('unknown')">未到</button>
-              <button class="btn-grid-action btn-present bottom-2" style="padding: 8px;" onclick="updateStatus('present')">手動 出席</button>
-              <button class="btn-grid-action btn-late bottom-2" style="padding: 8px;" onclick="updateStatus('late')">手動 遲到</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div style="margin-top: 16px; text-align: right;">
-        <button class="btn-action" onclick="closeModal()">關閉</button>
-      </div>
-    </div>
-  </div>
+  <input type="file" id="historyFileInput" accept=".json" style="display:none;" onchange="handleImportFile(event)" />
 
   <script>
-    // 1. 初始化 Firebase 設定
+    // ================= 資料讀寫層 (DataStore) =================
     const firebaseConfig = {
       apiKey: "AIzaSyDfw_xb_mdf6PZ-BKWKgmiXIHUn8rgcAug",
       authDomain: "class-manager-18.firebaseapp.com",
@@ -1521,726 +1390,338 @@
       appId: "1:891165195872:web:8b6cf170d7d924b49f0d05"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-    const docRef = db.collection('classes').doc('room_818');
+    let db = null, roomRef = null, colDailyLogs = null, colCorrections = null, colCleaning = null, colConductLogs = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      roomRef = db.collection('classes').doc('room_818');
+      colDailyLogs = roomRef.collection('daily_logs');
+      colCorrections = roomRef.collection('corrections');
+      colCleaning = roomRef.collection('cleaning');
+      colConductLogs = roomRef.collection('conduct_logs');
+    } catch (e) {
+      console.warn('Firebase init skipped:', e);
+    }
 
-    const createDefaultPeriods = (defaultStatus = 'unknown') => Array(8).fill(defaultStatus);
+    const KEYS = {
+      students: 'cm_students',
+      corrections: 'cm_corrections',
+      cleaning: 'cm_cleaning_records',
+      conduct: 'cm_conduct_records',
+      board: 'cm_board_data',
+      history: 'cm_history_logs',
+      lateThreshold: 'cm_late_threshold',
+      lastActiveDate: 'cm_last_active_date'
+    };
 
-    const DEFAULT_STUDENTS = Array.from({ length: 28 }, (_, i) => ({
-      id: i + 1,
-      seat: i + 1,
-      name: `學生${i + 1}`,
-      status: 'unknown',
-      checkInTime: '',
-      periods: createDefaultPeriods('unknown')
-    }));
+    const STATUS_LABEL = { unknown: '未到', present: '出席', late: '遲到', sick: '病假', personal: '事假', other: '其他' };
+    const SCORE_LABELS = { 1: '很差', 2: '偏吵', 3: '普通', 4: '良好', 5: '優良' };
+    const DEFAULT_SUBJECTS = [
+      { name: '國', en: 'Mandarin' },
+      { name: '英', en: 'English' },
+      { name: '數', en: 'Math' },
+      { name: '理', en: 'P-Chem' },
+      { name: '歷', en: 'History' },
+      { name: '地', en: 'Geography' },
+      { name: '公', en: 'Civics' }
+    ];
+
+    const DataStore = {
+      readJSON(key, fallback) {
+        try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch { return fallback; }
+      },
+      writeJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
+      readStr(key, fallback = '') { return localStorage.getItem(key) || fallback; },
+      writeStr(key, val) { localStorage.setItem(key, String(val)); },
+
+      async saveMeta() {
+        this.writeJSON(KEYS.students, students);
+        this.writeStr(KEYS.lateThreshold, lateThreshold);
+        this.writeStr(KEYS.lastActiveDate, lastActiveDate);
+        if (!roomRef) { setSync('error', '本機暫存'); return false; }
+        setSync('syncing', '同步中...');
+        try {
+          await roomRef.set({ students, lateThreshold, lastActiveDate, timestamp: Date.now(), updatedAt: new Date().toISOString() }, { merge: true });
+          setSync('online', '已即時連線');
+          return true;
+        } catch {
+          setSync('error', '本機暫存');
+          return false;
+        }
+      },
+
+      async saveDailyLog(dateStr, logObj) {
+        historyLogs[dateStr] = logObj;
+        this.writeJSON(KEYS.history, historyLogs);
+        if (!colDailyLogs) return false;
+        try {
+          await colDailyLogs.doc(dateStr).set({ ...logObj, date: dateStr, updatedAt: new Date().toISOString() });
+          setSync('online', '已即時連線');
+          return true;
+        } catch {
+          setSync('error', '本機暫存');
+          return false;
+        }
+      },
+
+      async saveCorrectionTask(task) {
+        this.writeJSON(KEYS.corrections, correctionTasks);
+        if (!colCorrections) return false;
+        try {
+          await colCorrections.doc(task.id).set({ ...task, updatedAt: new Date().toISOString() });
+          setSync('online', '已即時連線');
+          return true;
+        } catch {
+          setSync('error', '本機暫存');
+          return false;
+        }
+      },
+
+      async deleteCorrectionTask(taskId) {
+        this.writeJSON(KEYS.corrections, correctionTasks);
+        if (!colCorrections) return false;
+        try { await colCorrections.doc(taskId).delete(); return true; } catch { return false; }
+      },
+
+      async saveCleaningDay(dateStr, records) {
+        this.writeJSON(KEYS.cleaning, cleaningRecords);
+        if (!colCleaning) return false;
+        try {
+          await colCleaning.doc(dateStr).set({ date: dateStr, records, updatedAt: new Date().toISOString() });
+          setSync('online', '已即時連線');
+          return true;
+        } catch {
+          setSync('error', '本機暫存');
+          return false;
+        }
+      },
+
+      async deleteConductLog(dateStr, recId) {
+        if (conductRecords[dateStr]) {
+          conductRecords[dateStr] = conductRecords[dateStr].filter(r => r.id !== recId);
+          this.writeJSON(KEYS.conduct, conductRecords);
+        }
+        if (!colConductLogs) return false;
+        try { await colConductLogs.doc(recId).delete(); return true; } catch { return false; }
+      }
+    };
 
     const getTodayDateStr = () => {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     };
 
-    const DEFAULT_CORRECTIONS = [
-      {
-        id: 'c1',
-        title: '數學習作 P.20~22',
-        date: getTodayDateStr(),
-        needFixSeats: [3, 7, 14, 21]
-      }
-    ];
+    const createDefaultPeriods = (st = 'unknown') => Array(8).fill(st);
+    const DEFAULT_STUDENTS = Array.from({ length: 28 }, (_, i) => ({
+      id: i + 1, seat: i + 1, name: `學生${i + 1}`, status: 'unknown', checkInTime: '', periods: createDefaultPeriods('unknown')
+    }));
 
-    let students = JSON.parse(localStorage.getItem('cm_students')) || DEFAULT_STUDENTS;
-    let correctionTasks = JSON.parse(localStorage.getItem('cm_corrections')) || DEFAULT_CORRECTIONS;
-    let lateThreshold = localStorage.getItem('cm_late_threshold') || '07:40';
-    let historyLogs = JSON.parse(localStorage.getItem('cm_history_logs')) || {};
-    let lastActiveDate = localStorage.getItem('cm_last_active_date') || getTodayDateStr();
-    let last1800SyncDate = localStorage.getItem('cm_last_1800_sync_date') || '';
-    let lastLocalModifiedTime = parseInt(localStorage.getItem('cm_last_modified_time') || '0', 10);
+    let students = DataStore.readJSON(KEYS.students, DEFAULT_STUDENTS);
+    let correctionTasks = DataStore.readJSON(KEYS.corrections, []);
+    let cleaningRecords = DataStore.readJSON(KEYS.cleaning, {});
+    let conductRecords = DataStore.readJSON(KEYS.conduct, {});
+    let historyLogs = DataStore.readJSON(KEYS.history, {});
+    let lateThreshold = DataStore.readStr(KEYS.lateThreshold, '07:40');
+    let lastActiveDate = DataStore.readStr(KEYS.lastActiveDate, getTodayDateStr());
+    let boardData = DataStore.readJSON(KEYS.board, {
+      homeworkItems: Array(10).fill(''),
+      examItems: Array(10).fill(''),
+      notice: '',
+      subjects: DEFAULT_SUBJECTS.map(s => ({ name: s.name, en: s.en, score: '0' }))
+    });
+
+    let currentView = 'dashboard';
     let currentSelectedStudent = null;
-    let syncDebounceTimer = null;
+    let selectedCleaningPeriod = '早自習';
+    let selectedCleaningCategory = '未搬椅子';
+    let selectedCleaningSeats = [];
+    let boardTimer = null;
 
-    function ensureStudentsPeriods() {
+    function ensurePeriods() {
       students.forEach(s => {
-        if (!s.periods || !Array.isArray(s.periods) || s.periods.length !== 8) {
-          s.periods = createDefaultPeriods(s.status || 'unknown');
-        }
+        if (!Array.isArray(s.periods) || s.periods.length !== 8) s.periods = createDefaultPeriods(s.status || 'unknown');
       });
     }
 
-    function hasPeriodVariation(student) {
-      if (!student.periods || !Array.isArray(student.periods) || student.periods.length !== 8) return false;
-      const first = student.periods[0];
-      return student.periods.some(p => p !== first);
+    function hasPeriodVariation(s) {
+      return Array.isArray(s.periods) && s.periods.length === 8 && s.periods.some(p => p !== s.periods[0]);
     }
 
-    function setAllSyncStatus(state, text) {
-      document.querySelectorAll('.sync-dot-el').forEach(el => {
-        el.className = `status-dot ${state} sync-dot-el`;
-      });
-      document.querySelectorAll('.sync-text-el').forEach(el => {
-        el.textContent = text;
-      });
+    function setSync(state, text) {
+      document.querySelectorAll('.sync-dot-el').forEach(el => el.className = `status-dot ${state} sync-dot-el`);
+      document.querySelectorAll('.sync-text-el').forEach(el => el.textContent = text);
     }
 
-    function manualSyncAll() {
-      saveAllData(false);
-      triggerCloudPush();
-      alert('✅ 已強制與 Firebase 雲端同步完成！');
+    function buildTodaySnapshot() {
+      const d = getTodayDateStr();
+      return {
+        date: d,
+        students: JSON.parse(JSON.stringify(students)),
+        board: JSON.parse(JSON.stringify(boardData)),
+        cleaning: JSON.parse(JSON.stringify(cleaningRecords[d] || [])),
+        savedAt: new Date().toLocaleTimeString('zh-TW', { hour12: false })
+      };
     }
 
-    function saveAllData(showAlert = false) {
-      lastLocalModifiedTime = Date.now();
-      localStorage.setItem('cm_last_modified_time', String(lastLocalModifiedTime));
-
-      localStorage.setItem('cm_students', JSON.stringify(students));
-      localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-      
-      autoSaveBoard();
-
-      if (showAlert) {
-        setTimeout(() => {
-          alert('✅ 已成功將所有資料同步至雲端！');
-        }, 150);
-      }
+    async function manualSyncAll() {
+      const d = getTodayDateStr();
+      const ok = await DataStore.saveMeta();
+      await DataStore.saveDailyLog(d, buildTodaySnapshot());
+      await DataStore.saveCleaningDay(d, cleaningRecords[d] || []);
+      alert(ok ? '✅ 已同步至 Firebase！' : 'ℹ️ 目前為離線模式，資料已安全保存在本機瀏覽器。');
     }
 
-    function timeBasedChecks() {
-      checkAndHandleMidnightRollover();
-
-      const now = new Date();
-      const todayStr = getTodayDateStr();
-      if (now.getHours() >= 18 && last1800SyncDate !== todayStr) {
-        saveAllData(false);
-        last1800SyncDate = todayStr;
-        localStorage.setItem('cm_last_1800_sync_date', todayStr);
-      }
-    }
-
-    function checkAndHandleMidnightRollover() {
+    function checkMidnightRollover() {
       const today = getTodayDateStr();
       if (lastActiveDate !== today) {
-        saveSpecificDateToHistory(lastActiveDate);
-
-        students.forEach(s => {
-          s.status = 'unknown';
-          s.checkInTime = '';
-          s.periods = createDefaultPeriods('unknown');
-        });
-        localStorage.setItem('cm_students', JSON.stringify(students));
-
-        const boardData = JSON.parse(localStorage.getItem('cm_board_data') || '{}');
-        boardData.homeworkItems = ['', '', '', '', '', '', '', ''];
-        boardData.examItems = ['', '', '', '', '', '', '', ''];
-        boardData.notice = '';
-        if (boardData.subjects && Array.isArray(boardData.subjects)) {
-          boardData.subjects.forEach(s => s.score = '0');
-        }
-        localStorage.setItem('cm_board_data', JSON.stringify(boardData));
-
-        lastActiveDate = today;
-        localStorage.setItem('cm_last_active_date', today);
-
-        triggerCloudPush();
-      }
-    }
-
-    function saveSpecificDateToHistory(dateStr) {
-      const boardData = JSON.parse(localStorage.getItem('cm_board_data') || '{}');
-      if (!historyLogs[dateStr]) {
-        historyLogs[dateStr] = {
-          date: dateStr,
-          students: JSON.parse(JSON.stringify(students)),
-          board: {
-            homeworkItems: boardData.homeworkItems || [],
-            examItems: boardData.examItems || [],
-            notice: boardData.notice || '',
-            subjects: boardData.subjects || []
-          },
-          savedAt: '23:59:59 (跨日自動封存)'
-        };
-        localStorage.setItem('cm_history_logs', JSON.stringify(historyLogs));
-      }
-    }
-
-    function triggerCloudPush() {
-      lastLocalModifiedTime = Date.now();
-      localStorage.setItem('cm_last_modified_time', String(lastLocalModifiedTime));
-
-      setAllSyncStatus('syncing', '同步中...');
-      clearTimeout(syncDebounceTimer);
-
-      syncDebounceTimer = setTimeout(() => {
-        const payload = {
-          students: students,
-          correctionTasks: correctionTasks,
-          boardData: JSON.parse(localStorage.getItem('cm_board_data') || '{}'),
-          historyLogs: historyLogs,
-          lateThreshold: lateThreshold,
-          lastActiveDate: lastActiveDate,
-          timestamp: lastLocalModifiedTime,
-          updatedAt: new Date().toISOString()
-        };
-
-        docRef.set(payload)
-          .then(() => {
-            setAllSyncStatus('online', '已即時連線');
-          })
-          .catch((error) => {
-            console.error("Firebase write error:", error);
-            setAllSyncStatus('error', '同步失敗');
+        if (!historyLogs[lastActiveDate]) {
+          DataStore.saveDailyLog(lastActiveDate, {
+            date: lastActiveDate,
+            students: JSON.parse(JSON.stringify(students)),
+            board: JSON.parse(JSON.stringify(boardData)),
+            cleaning: JSON.parse(JSON.stringify(cleaningRecords[lastActiveDate] || [])),
+            savedAt: '跨日自動封存'
           });
-      }, 300);
-    }
-
-    function initFirebaseListener() {
-      setAllSyncStatus('syncing', '連線中...');
-
-      docRef.onSnapshot((doc) => {
-        if (doc.exists) {
-          const data = doc.data();
-          const cloudTimestamp = data.timestamp || 0;
-
-          if (cloudTimestamp >= lastLocalModifiedTime) {
-            students = data.students || students;
-            ensureStudentsPeriods();
-
-            correctionTasks = data.correctionTasks || [];
-            historyLogs = data.historyLogs || {};
-            lateThreshold = data.lateThreshold || '07:40';
-            if (data.lastActiveDate) lastActiveDate = data.lastActiveDate;
-            lastLocalModifiedTime = cloudTimestamp;
-
-            localStorage.setItem('cm_students', JSON.stringify(students));
-            localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-            localStorage.setItem('cm_history_logs', JSON.stringify(historyLogs));
-            localStorage.setItem('cm_late_threshold', lateThreshold);
-            localStorage.setItem('cm_last_active_date', lastActiveDate);
-            localStorage.setItem('cm_last_modified_time', String(lastLocalModifiedTime));
-
-            if (data.boardData) {
-              localStorage.setItem('cm_board_data', JSON.stringify(data.boardData));
-            }
-
-            renderGrid();
-            loadBoardData();
-            if (document.getElementById('correctionsView').classList.contains('active')) {
-              renderCorrections();
-            }
-            document.getElementById('lateThresholdInput').value = lateThreshold;
-            setAllSyncStatus('online', '已即時連線');
-          }
-        } else {
-          triggerCloudPush();
         }
-      }, (error) => {
-        console.error("Firebase listen error:", error);
-        setAllSyncStatus('error', '連線異常');
-      });
-    }
-
-    function switchView(viewName) {
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-      document.querySelectorAll('.view-panel').forEach(panel => panel.classList.remove('active'));
-      
-      document.getElementById('seatingMainActions').style.display = 'none';
-      document.getElementById('blackboardMainActions').style.display = 'none';
-      document.getElementById('correctionMainActions').style.display = 'none';
-      document.getElementById('historyMainActions').style.display = 'none';
-
-      if (viewName === 'seating') {
-        document.querySelectorAll('.tab-btn')[0].classList.add('active');
-        document.getElementById('seatingView').classList.add('active');
-        document.getElementById('seatingMainActions').style.display = 'flex';
-        renderGrid();
-      } else if (viewName === 'blackboard') {
-        document.querySelectorAll('.tab-btn')[1].classList.add('active');
-        document.getElementById('blackboardView').classList.add('active');
-        document.getElementById('blackboardMainActions').style.display = 'flex';
-        loadBoardData();
-      } else if (viewName === 'corrections') {
-        document.querySelectorAll('.tab-btn')[2].classList.add('active');
-        document.getElementById('correctionsView').classList.add('active');
-        document.getElementById('correctionMainActions').style.display = 'flex';
-        renderCorrections();
-      } else if (viewName === 'history') {
-        document.querySelectorAll('.tab-btn')[3].classList.add('active');
-        document.getElementById('historyView').classList.add('active');
-        document.getElementById('historyMainActions').style.display = 'flex';
-        initHistoryView();
+        students.forEach(s => { s.status = 'unknown'; s.checkInTime = ''; s.periods = createDefaultPeriods('unknown'); });
+        boardData.homeworkItems = Array(12).fill('');
+        boardData.examItems = Array(12).fill('');
+        boardData.notice = '';
+        if (Array.isArray(boardData.subjects)) boardData.subjects.forEach(x => x.score = '0');
+        DataStore.writeJSON(KEYS.board, boardData);
+        lastActiveDate = today;
+        DataStore.saveMeta();
       }
     }
 
-    function quickJumpToHistory() {
-      switchView('history');
-    }
+    // ================= 導航與頂部操作列 =================
+    const VIEW_META = {
+      dashboard:   { title: '今日總覽', actions: () => `<button class="btn" onclick="openRosterConfig()">編輯學生名單</button><button class="btn btn-primary" onclick="switchView('attendance')">前往出缺席</button>` },
+      attendance:  { title: '出缺席', actions: () => `<button class="btn" onclick="openRosterConfig()">編輯學生名單</button>` },
+      cleaning:    { title: '整潔', actions: () => `<button class="btn btn-danger-ghost" onclick="clearTodayCleaning()">設為全班合格</button>` },
+      board:       { title: '聯絡簿', actions: () => `<button class="btn" onclick="toggleBoardFullscreen()">⛶ 投影全螢幕</button><button class="btn btn-danger-ghost" onclick="clearBoardText()">清空今日內容</button>` },
+      corrections: { title: '作業', actions: () => `<button class="btn btn-primary" onclick="openTaskModal()">+ 新增訂正項目</button>` },
+      conduct:     { title: '秩序', actions: () => `<a class="btn btn-primary" href="conduct.html" target="_blank" style="text-decoration:none;">開啟快填頁 ↗</a>` },
+      reports:     { title: '週報與家長通知', actions: () => `<button class="btn" onclick="migrateLegacyToSplitCollections()">⬆️ 遷移舊資料</button><button class="btn" onclick="document.getElementById('historyFileInput').click()">📥 匯入</button><button class="btn" onclick="exportHistoryData()">📤 匯出備份</button>` }
+    };
 
-    function queryQuickSeatingHistory() {
-      const dateStr = document.getElementById('quickSeatingDate').value;
-      const resEl = document.getElementById('quickHistoryResult');
-      if (!dateStr) {
-        resEl.textContent = '請先選擇日期';
-        return;
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`${view}View`).classList.add('active');
+      document.getElementById('pageTitle').textContent = VIEW_META[view].title;
+      document.getElementById('topbarActions').innerHTML = VIEW_META[view].actions();
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'attendance') renderGrid();
+      if (view === 'cleaning') renderCleaningView();
+      if (view === 'board') renderBoard();
+      if (view === 'corrections') renderCorrections();
+      if (view === 'conduct') {
+        conductRecords = DataStore.readJSON(KEYS.conduct, conductRecords);
+        renderConductView();
       }
-      const log = historyLogs[dateStr];
-      if (!log || !log.students) {
-        resEl.innerHTML = `<span style="color:#94a3b8;">無【${dateStr}】出勤紀錄</span>`;
-        return;
-      }
-      const lateList = log.students.filter(s => s.status === 'late').map(s => `${s.seat}號`);
-      const sickList = log.students.filter(s => s.status === 'sick').map(s => `${s.seat}號`);
-      const unkList = log.students.filter(s => !s.status || s.status === 'unknown').map(s => `${s.seat}號`);
-
-      resEl.innerHTML = `
-        <strong>${dateStr}：</strong><br/>
-        遲到：${lateList.length > 0 ? lateList.join('、') : '無'}<br/>
-        病假：${sickList.length > 0 ? sickList.join('、') : '無'}<br/>
-        缺席：${unkList.length > 0 ? unkList.join('、') : '無'}
-      `;
-    }
-
-    function toggleBlackboardFullscreen() {
-      const boardElem = document.getElementById('blackboardContainer');
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-        if (boardElem.requestFullscreen) {
-          boardElem.requestFullscreen();
-        } else if (boardElem.webkitRequestFullscreen) {
-          boardElem.webkitRequestFullscreen();
-        }
-      } else {
-        exitBlackboardFullscreen();
+      if (view === 'reports') {
+        conductRecords = DataStore.readJSON(KEYS.conduct, conductRecords);
+        initReportsView();
       }
     }
 
-    function exitBlackboardFullscreen() {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        }
-      }
-    }
-
-    function handleRowEnter(e, prefix, index) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const nextIndex = index + 1;
-        if (nextIndex <= 8) {
-          const nextInput = document.getElementById(`${prefix}${nextIndex}`);
-          if (nextInput) nextInput.focus();
-        }
-      }
-    }
-
-    function updateSubjectInputStyle(inputElem) {
-      if (inputElem.value.trim() === '輸入' || inputElem.value.trim() === '') {
-        inputElem.className = 'is-placeholder';
-      } else {
-        inputElem.className = 'is-custom';
-      }
-    }
-
-    function cycleScore(idx) {
-      const cell = document.getElementById(`sub_score_${idx}`);
-      if (!cell) return;
-
-      let val = parseInt(cell.textContent.trim(), 10) || 0;
-      val = (val + 1) % 6;
-      cell.textContent = val;
-
-      if (val === 0) {
-        cell.className = 'score-cell zero';
-      } else {
-        cell.className = 'score-cell active';
-      }
-
-      autoSaveBoard();
-    }
-
-    function autoSaveBoard() {
-      const hwItems = [];
-      for (let i = 1; i <= 8; i++) {
-        const inp = document.getElementById(`hw_item_${i}`);
-        hwItems.push(inp ? inp.value : '');
-      }
-
-      const examItems = [];
-      for (let i = 1; i <= 8; i++) {
-        const inp = document.getElementById(`exam_item_${i}`);
-        examItems.push(inp ? inp.value : '');
-      }
-
-      const subjectData = [];
-      for (let i = 0; i < 10; i++) {
-        const nameInput = document.getElementById(`sub_name_${i}`);
-        const scoreCell = document.getElementById(`sub_score_${i}`);
-        subjectData.push({
-          name: nameInput ? nameInput.value : '',
-          score: scoreCell ? scoreCell.textContent.trim() : '0'
-        });
-      }
-
-      const data = {
-        homeworkItems: hwItems,
-        examItems: examItems,
-        notice: document.getElementById('boardNotice').value,
-        subjects: subjectData
-      };
-
-      localStorage.setItem('cm_board_data', JSON.stringify(data));
-      const notice = document.getElementById('saveNotice');
-      if (notice) {
-        notice.textContent = '自動儲存中...';
-        setTimeout(() => { notice.textContent = '已同步'; }, 500);
-      }
-      saveTodayToHistory(false);
-      triggerCloudPush();
-    }
-
-    function loadBoardData() {
-      const saved = localStorage.getItem('cm_board_data');
-      if (saved) {
-        try {
-          const data = JSON.parse(saved);
-
-          if (data.homeworkItems && Array.isArray(data.homeworkItems)) {
-            data.homeworkItems.forEach((text, idx) => {
-              const inp = document.getElementById(`hw_item_${idx + 1}`);
-              if (inp) inp.value = text;
-            });
-          }
-
-          if (data.examItems && Array.isArray(data.examItems)) {
-            data.examItems.forEach((text, idx) => {
-              const inp = document.getElementById(`exam_item_${idx + 1}`);
-              if (inp) inp.value = text;
-            });
-          }
-
-          document.getElementById('boardNotice').value = data.notice || '';
-
-          if (data.subjects && Array.isArray(data.subjects)) {
-            data.subjects.forEach((sub, idx) => {
-              const nameInput = document.getElementById(`sub_name_${idx}`);
-              const scoreCell = document.getElementById(`sub_score_${idx}`);
-              if (nameInput && sub.name !== undefined) {
-                nameInput.value = sub.name;
-                updateSubjectInputStyle(nameInput);
-              }
-              if (scoreCell && sub.score !== undefined) {
-                scoreCell.textContent = sub.score;
-                scoreCell.className = sub.score === '0' ? 'score-cell zero' : 'score-cell active';
-              }
-            });
-          }
-        } catch (e) {}
-      }
-
-      for (let i = 0; i < 10; i++) {
-        const nameInput = document.getElementById(`sub_name_${i}`);
-        if (nameInput) updateSubjectInputStyle(nameInput);
-      }
-
-      const now = new Date();
-      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
-      document.getElementById('calYearDisplay').textContent = `${now.getFullYear()} 年`;
-      document.getElementById('calMonthDisplay').textContent = String(now.getMonth() + 1).padStart(2, '0');
-      document.getElementById('calDayDisplay').textContent = String(now.getDate()).padStart(2, '0');
-      document.getElementById('calWeekDisplay').textContent = `星期${weekDays[now.getDay()]}`;
-
-      const fullDateStr = `${now.getFullYear()} 年 ${String(now.getMonth() + 1).padStart(2, '0')} 月 ${String(now.getDate()).padStart(2, '0')} 日 (星期${weekDays[now.getDay()]})`;
-      const bannerEl = document.getElementById('seatingTopDateBanner');
-      if (bannerEl) {
-        bannerEl.textContent = fullDateStr;
-      }
-      document.getElementById('quickSeatingDate').value = getTodayDateStr();
-    }
-
-    function clearBoardText() {
-      if (confirm('確定要清空今天黑板上的作業、測驗與提醒嗎？\n(科目成績將保留)')) {
-        for (let i = 1; i <= 8; i++) {
-          const hw = document.getElementById(`hw_item_${i}`);
-          const ex = document.getElementById(`exam_item_${i}`);
-          if (hw) hw.value = '';
-          if (ex) ex.value = '';
-        }
-        document.getElementById('boardNotice').value = '';
-        autoSaveBoard();
-      }
-    }
-
-    // ================= 作業訂正功能 =================
-    function renderCorrections() {
-      const list = document.getElementById('correctionList');
-      list.innerHTML = '';
-
-      if (correctionTasks.length === 0) {
-        list.innerHTML = `<div style="text-align:center; padding: 40px; color:#94a3b8; background:#fff; border-radius:12px;">目前沒有訂正項目，點擊右上角「+ 新增訂正項目」開始建立！</div>`;
-        return;
-      }
-
-      correctionTasks.forEach(task => {
-        const card = document.createElement('div');
-        card.className = 'task-card';
-
-        const needCount = task.needFixSeats.length;
-        const badgeClass = needCount === 0 ? 'task-badge all-clear' : 'task-badge';
-        const badgeText = needCount === 0 ? '全數訂正完成 🎉' : `尚有 ${needCount} 人待訂正`;
-        const taskDate = task.date || getTodayDateStr();
-
-        const chipsHtml = students.map(s => {
-          const isNeedFix = task.needFixSeats.includes(s.seat);
-          const chipClass = isNeedFix ? 'seat-chip needs-fix' : 'seat-chip';
-          return `<div class="${chipClass}" title="${s.seat}號 ${s.name}" onclick="toggleSeatCorrection('${task.id}', ${s.seat})">${s.seat}</div>`;
-        }).join('');
-
-        card.innerHTML = `
-          <div class="task-header">
-            <div class="task-title-group">
-              <span class="task-date-tag">📅 ${taskDate}</span>
-              <span class="task-title">${task.title}</span>
-              <span class="${badgeClass}">${badgeText}</span>
-            </div>
-            <div class="task-actions">
-              <button class="btn-action" onclick="openEditTaskModal('${task.id}')">✏️ 編輯</button>
-              <button class="btn-action" onclick="markAllTask('${task.id}', true)">全選待訂正</button>
-              <button class="btn-action" onclick="markAllTask('${task.id}', false)">全數完成</button>
-              <button class="btn-action" style="color: #ef4444;" onclick="deleteCorrectionTask('${task.id}')">刪除</button>
-            </div>
-          </div>
-          <div class="seat-chip-grid">
-            ${chipsHtml}
-          </div>
-        `;
-        list.appendChild(card);
-      });
-    }
-
-    function toggleSeatCorrection(taskId, seatNum) {
-      const task = correctionTasks.find(t => t.id === taskId);
-      if (!task) return;
-
-      const idx = task.needFixSeats.indexOf(seatNum);
-      const studentObj = students.find(s => s.seat === seatNum);
-      const stuName = studentObj ? `${studentObj.seat} 號 ${studentObj.name}` : `${seatNum} 號`;
-
-      if (idx > -1) {
-        const ok = confirm(`確定要將【${stuName}】的作業「${task.title}」標記為【訂正完成】嗎？`);
-        if (!ok) return;
-        task.needFixSeats.splice(idx, 1);
-      } else {
-        task.needFixSeats.push(seatNum);
-      }
-
-      localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-      triggerCloudPush();
-      renderCorrections();
-    }
-
-    function markAllTask(taskId, isNeedFix) {
-      const task = correctionTasks.find(t => t.id === taskId);
-      if (!task) return;
-
-      if (!isNeedFix) {
-        const ok = confirm(`確定要將作業「${task.title}」全班標記為【全數訂正完成】嗎？`);
-        if (!ok) return;
-      }
-
-      task.needFixSeats = isNeedFix ? students.map(s => s.seat) : [];
-      localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-      triggerCloudPush();
-      renderCorrections();
-    }
-
-    function openNewTaskModal() {
-      document.getElementById('taskDateInput').value = getTodayDateStr();
-      document.getElementById('taskTitleInput').value = '';
-      document.getElementById('newTaskModal').style.display = 'flex';
-      document.getElementById('taskTitleInput').focus();
-    }
-
-    function closeNewTaskModal() {
-      document.getElementById('newTaskModal').style.display = 'none';
-    }
-
-    function confirmAddTask() {
-      const title = document.getElementById('taskTitleInput').value.trim();
-      const date = document.getElementById('taskDateInput').value;
-
-      if (!title) {
-        alert('請輸入作業或測驗名稱！');
-        return;
-      }
-
-      const newTask = {
-        id: 'c_' + Date.now(),
-        title: title,
-        date: date || getTodayDateStr(),
-        needFixSeats: []
-      };
-
-      correctionTasks.unshift(newTask);
-      localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-      triggerCloudPush();
-      renderCorrections();
-      closeNewTaskModal();
-    }
-
-    function openEditTaskModal(taskId) {
-      const task = correctionTasks.find(t => t.id === taskId);
-      if (!task) return;
-
-      document.getElementById('editTaskIdInput').value = task.id;
-      document.getElementById('editTaskDateInput').value = task.date || getTodayDateStr();
-      document.getElementById('editTaskTitleInput').value = task.title || '';
-      document.getElementById('editTaskModal').style.display = 'flex';
-      document.getElementById('editTaskTitleInput').focus();
-    }
-
-    function closeEditTaskModal() {
-      document.getElementById('editTaskModal').style.display = 'none';
-    }
-
-    function confirmEditTask() {
-      const taskId = document.getElementById('editTaskIdInput').value;
-      const newTitle = document.getElementById('editTaskTitleInput').value.trim();
-      const newDate = document.getElementById('editTaskDateInput').value;
-
-      if (!newTitle) {
-        alert('作業名稱不能為空！');
-        return;
-      }
-
-      const task = correctionTasks.find(t => t.id === taskId);
-      if (task) {
-        task.title = newTitle;
-        task.date = newDate || getTodayDateStr();
-        localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-        triggerCloudPush();
-        renderCorrections();
-      }
-
-      closeEditTaskModal();
-    }
-
-    function deleteCorrectionTask(taskId) {
-      if (confirm('確定要刪除這筆作業訂正項目嗎？')) {
-        correctionTasks = correctionTasks.filter(t => t.id !== taskId);
-        localStorage.setItem('cm_corrections', JSON.stringify(correctionTasks));
-        triggerCloudPush();
-        renderCorrections();
-      }
-    }
-
-    // ================= 每日出缺勤功能 =================
-    function saveLateThreshold() {
-      const val = document.getElementById('lateThresholdInput').value;
-      if (val) {
-        lateThreshold = val;
-        localStorage.setItem('cm_late_threshold', val);
-        triggerCloudPush();
-      }
-    }
-
-    function renderGrid() {
-      ensureStudentsPeriods();
-      const grid = document.getElementById('seatingGrid');
-      grid.innerHTML = '';
-
-      students.forEach(student => {
-        const desk = document.createElement('div');
-        const st = student.status || 'unknown';
-        desk.className = `desk ${st}`;
-        desk.onclick = () => openStudentModal(student);
-
-        const statusLabelMap = {
-          unknown: '未到',
-          present: '出席',
-          late: '遲到',
-          sick: '病假',
-          personal: '事假',
-          other: '其他'
-        };
-
-        let labelText = statusLabelMap[st] || '未到';
-        if (student.checkInTime && (st === 'present' || st === 'late')) {
-          labelText += ` (${student.checkInTime})`;
-        }
-
-        let displayName = student.name || '';
-        if (!displayName.includes(String(student.seat))) {
-          displayName = `${student.seat} 號 ${displayName}`;
-        }
-
-        const isMultiStatus = hasPeriodVariation(student);
-
-        let bottomHtml = '';
-        if (isMultiStatus) {
-          const periodCellsHtml = student.periods.map((pStatus, idx) => {
-            return `<div class="period-cell p-${pStatus}" title="第 ${idx + 1} 節：${statusLabelMap[pStatus] || '未到'}">${idx + 1}</div>`;
-          }).join('');
-          bottomHtml = `<div class="period-matrix-8">${periodCellsHtml}</div>`;
-        }
-
-        desk.innerHTML = `
-          <div class="desk-name">${displayName}</div>
-          <div class="status-badge">${labelText}</div>
-          ${bottomHtml}
-        `;
-        grid.appendChild(desk);
-      });
-
-      updateStats();
-    }
-
-    function updateStats() {
-      const total = students.length;
+    // ================= 1. Bento 儀表板 =================
+    function renderDashboard() {
+      ensurePeriods();
+      const today = getTodayDateStr();
       const present = students.filter(s => s.status === 'present').length;
-      const late = students.filter(s => s.status === 'late').length;
-      const sick = students.filter(s => s.status === 'sick').length;
-      const personal = students.filter(s => s.status === 'personal').length;
-      const unknown = students.filter(s => !s.status || s.status === 'unknown').length;
-      const other = students.filter(s => s.status === 'other').length;
+      const lateList = students.filter(s => s.status === 'late');
+      const sickList = students.filter(s => s.status === 'sick');
+      const personalList = students.filter(s => s.status === 'personal');
+      const unkList = students.filter(s => !s.status || s.status === 'unknown');
+      const otherList = students.filter(s => s.status === 'other');
 
-      document.getElementById('totalCount').textContent = total;
-      document.getElementById('presentCount').textContent = present;
-      document.getElementById('lateCount').textContent = late;
-      document.getElementById('sickCount').textContent = sick;
-      document.getElementById('personalCount').textContent = personal;
-      document.getElementById('unknownCount').textContent = unknown;
-      document.getElementById('otherCount').textContent = other;
+      document.getElementById('kpiPresent').textContent = `${present} / ${students.length}`;
+      document.getElementById('kpiAttSub').textContent = `未到 ${unkList.length} 人`;
+      document.getElementById('kpiLateLeave').textContent = lateList.length + sickList.length + personalList.length + otherList.length;
+      document.getElementById('kpiLateLeaveSub').textContent = `遲到 ${lateList.length}・病假 ${sickList.length}・事假 ${personalList.length}`;
+
+      const todayClean = cleaningRecords[today] || [];
+      document.getElementById('kpiCleaning').textContent = todayClean.length === 0 ? '合格' : `${todayClean.length} 筆`;
+      document.getElementById('kpiCleaning').style.color = todayClean.length === 0 ? 'var(--ok-text)' : 'var(--warn-solid)';
+      document.getElementById('kpiCleaningSub').textContent = todayClean.length === 0 ? '全班整潔正常' : '尚有紀錄待追蹤';
+
+      const activeTasks = correctionTasks.filter(t => Array.isArray(t.needFixSeats) && t.needFixSeats.length > 0);
+      const totalMissing = activeTasks.reduce((sum, t) => sum + t.needFixSeats.length, 0);
+      document.getElementById('kpiCorrections').textContent = `${activeTasks.length} 項`;
+      document.getElementById('kpiCorrectionsSub').textContent = `共 ${totalMissing} 人次待訂正`;
+
+      // 聯絡簿預覽
+      const hw = (boardData.homeworkItems || []).filter(Boolean);
+      const ex = (boardData.examItems || []).filter(Boolean);
+      let boardHtml = '';
+      if (hw.length) boardHtml += `<div class="feed-item"><strong>作業：</strong>${hw.join('、')}</div>`;
+      if (ex.length) boardHtml += `<div class="feed-item"><strong>測驗：</strong>${ex.join('、')}</div>`;
+      if (boardData.notice) boardHtml += `<div class="feed-item"><strong>提醒：</strong>${boardData.notice.replace(/\n/g, ' / ')}</div>`;
+      document.getElementById('bentoBoardPreview').innerHTML = boardHtml || `<div class="empty-state">今日尚未填寫聯絡簿</div>`;
+
+      // 出缺勤異常預覽
+      const attParts = [];
+      if (lateList.length) attParts.push(`<div class="feed-item"><span class="badge badge-red">遲到</span> ${lateList.map(s => `${s.seat}號(${s.checkInTime || ''})`).join('、')}</div>`);
+      if (sickList.length) attParts.push(`<div class="feed-item"><span class="badge badge-red">病假</span> ${sickList.map(s => `${s.seat}號`).join('、')}</div>`);
+      if (personalList.length) attParts.push(`<div class="feed-item"><span class="badge badge-green">事假</span> ${personalList.map(s => `${s.seat}號`).join('、')}</div>`);
+      if (otherList.length) attParts.push(`<div class="feed-item"><span class="badge badge-slate">其他</span> ${otherList.map(s => `${s.seat}號`).join('、')}</div>`);
+      if (unkList.length) attParts.push(`<div class="feed-item"><span class="badge badge-slate">未到</span> ${unkList.length <= 10 ? unkList.map(s => `${s.seat}號`).join('、') : `${unkList.length} 人尚未打卡`}</div>`);
+      document.getElementById('bentoAttendancePreview').innerHTML = attParts.length ? attParts.join('') : `<div class="empty-state">全班皆已準時出席</div>`;
+
+      // 整潔預覽
+      document.getElementById('bentoCleaningPreview').innerHTML = todayClean.length
+        ? todayClean.slice(0, 4).map(r => `<div class="feed-item">${r.period ? `<span class="badge badge-blue" style="margin-right:6px;">${r.period}</span>` : ''}<strong>${r.category}</strong> — ${(r.seats || []).map(x => `${x}號`).join('、')}${r.note ? `（${r.note}）` : ''}</div>`).join('')
+        : `<div class="empty-state" style="color:var(--ok-text); font-weight:700;">今日全班整潔合格 🎉</div>`;
+
+      // 秩序預覽
+      const todayConduct = conductRecords[today] || [];
+      document.getElementById('bentoConductPreview').innerHTML = todayConduct.length
+        ? todayConduct.slice(0, 4).map(r => `<div class="feed-item"><strong>${r.period}・${r.subject}</strong>（${r.score} 分）— ${(r.seats && r.seats.length) ? r.seats.map(x => `${x}號`).join('、') : '無特定座號'}${r.note ? `｜${r.note}` : ''}</div>`).join('')
+        : `<div class="empty-state">今日尚無秩序回報</div>`;
     }
 
-    function openStudentModal(student) {
-      currentSelectedStudent = student;
-      ensureStudentsPeriods();
+    // ================= 2. 早自修打卡 =================
+    function renderGrid() {
+      ensurePeriods();
+      const grid = document.getElementById('seatingGrid');
+      grid.innerHTML = students.map(s => {
+        const st = s.status || 'unknown';
+        let badge = STATUS_LABEL[st] || '未到';
+        if (s.checkInTime && (st === 'present' || st === 'late')) badge += ` ${s.checkInTime}`;
+        const strip = hasPeriodVariation(s)
+          ? `<div class="period-strip">${s.periods.map((p, i) => `<div class="period-dot p-${p}">${i+1}</div>`).join('')}</div>`
+          : '';
+        return `
+          <div class="desk ${st}" onclick="openStudentModal(${s.seat})">
+            <div class="desk-seat">${s.seat} 號</div>
+            <div class="desk-name">${s.name}</div>
+            <div class="desk-status">${badge}</div>
+            ${strip}
+          </div>`;
+      }).join('');
 
-      document.getElementById('modalStudentName').textContent = `${student.seat} 號 ${student.name}`;
-      
-      const curText = getStatusDesc(student);
-      document.getElementById('modalCurrentStatus').textContent = `目前狀態：${curText}`;
+      document.getElementById('attTotalBadge').textContent = `共 ${students.length} 人`;
+      document.getElementById('statPresent').textContent = students.filter(s => s.status === 'present').length;
+      document.getElementById('statLate').textContent = students.filter(s => s.status === 'late').length;
+      document.getElementById('statSick').textContent = students.filter(s => s.status === 'sick').length;
+      document.getElementById('statPersonal').textContent = students.filter(s => s.status === 'personal').length;
+      document.getElementById('statOther').textContent = students.filter(s => s.status === 'other').length;
+      document.getElementById('statUnknown').textContent = students.filter(s => !s.status || s.status === 'unknown').length;
+      document.getElementById('lateThresholdInput').value = lateThreshold;
+    }
 
+    function openStudentModal(seat) {
+      const s = students.find(x => x.seat === seat);
+      if (!s) return;
+      currentSelectedStudent = s;
+      document.getElementById('modalStudentName').textContent = `${s.seat} 號 ${s.name}`;
+      document.getElementById('modalCurrentStatus').textContent = `目前：${STATUS_LABEL[s.status] || '未到'}${s.checkInTime ? ' ' + s.checkInTime : ''}`;
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      document.getElementById('liveCurrentTime').textContent = `(${hh}:${mm})`;
-
-      const isAlreadyRecorded = student.status && student.status !== 'unknown';
-      const firstView = document.getElementById('modalFirstCheckinView');
-      const subsequentView = document.getElementById('modalSubsequentCheckinView');
-
-      if (isAlreadyRecorded) {
-        firstView.style.display = 'none';
-        subsequentView.style.display = 'flex';
-      } else {
-        firstView.style.display = 'flex';
-        subsequentView.style.display = 'none';
-      }
-
+      document.getElementById('liveCurrentTime').textContent = `(${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')})`;
       document.getElementById('studentModal').style.display = 'flex';
     }
 
@@ -2249,547 +1730,640 @@
       currentSelectedStudent = null;
     }
 
-    function getStatusDesc(student) {
-      const statusMap = {
-        unknown: '未到 / 不明',
-        present: '出席',
-        late: '遲到',
-        sick: '病假',
-        personal: '事假',
-        other: '其他'
-      };
-      let str = statusMap[student.status] || '未到';
-      if (student.checkInTime) str += ` ${student.checkInTime}`;
-      if (hasPeriodVariation(student)) str += ' (分節請假)';
-      return str;
+    function confirmOverwrite(s) {
+      if (!s.status || s.status === 'unknown') return true;
+      return confirm(`【${s.seat} 號 ${s.name}】目前已有紀錄（${STATUS_LABEL[s.status]}${s.checkInTime ? ' ' + s.checkInTime : ''}），確定要覆蓋嗎？`);
     }
 
-    function confirmIfAlreadyCheckedIn(student) {
-      if (!student.status || student.status === 'unknown') {
-        return true;
-      }
-      const curDesc = getStatusDesc(student);
-      return confirm(`⚠️ 防誤觸提醒：\n【${student.seat} 號 ${student.name}】今日已有紀錄（目前為：${curDesc}）。\n\n確定要更改全天出勤紀錄嗎？`);
+    function commitAttendance() {
+      DataStore.saveMeta();
+      DataStore.saveDailyLog(getTodayDateStr(), buildTodaySnapshot());
+      renderGrid();
+      if (currentView === 'dashboard') renderDashboard();
+      closeModal();
     }
 
     function checkInCurrentTime() {
-      if (!currentSelectedStudent) return;
-
-      if (!confirmIfAlreadyCheckedIn(currentSelectedStudent)) {
-        return;
-      }
-
+      if (!currentSelectedStudent || !confirmOverwrite(currentSelectedStudent)) return;
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const currentTimeStr = `${hh}:${mm}`;
-
-      const threshold = document.getElementById('lateThresholdInput').value || '07:40';
-      const isLate = currentTimeStr > threshold;
-      const finalStatus = isLate ? 'late' : 'present';
-
-      currentSelectedStudent.status = finalStatus;
-      currentSelectedStudent.checkInTime = currentTimeStr;
-      currentSelectedStudent.periods = createDefaultPeriods(finalStatus);
-
-      localStorage.setItem('cm_students', JSON.stringify(students));
-      renderGrid();
-      closeModal();
-      saveTodayToHistory(false);
-      triggerCloudPush();
+      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const st = timeStr > lateThreshold ? 'late' : 'present';
+      currentSelectedStudent.status = st;
+      currentSelectedStudent.checkInTime = timeStr;
+      currentSelectedStudent.periods = createDefaultPeriods(st);
+      commitAttendance();
     }
 
-    function updateStatus(status) {
-      if (!currentSelectedStudent) return;
-
-      if (!confirmIfAlreadyCheckedIn(currentSelectedStudent)) {
-        return;
-      }
-
-      currentSelectedStudent.status = status;
-      if (status !== 'present' && status !== 'late') {
-        currentSelectedStudent.checkInTime = '';
-      }
-      currentSelectedStudent.periods = createDefaultPeriods(status);
-
-      localStorage.setItem('cm_students', JSON.stringify(students));
-      renderGrid();
-      closeModal();
-      saveTodayToHistory(false);
-      triggerCloudPush();
+    function updateStatus(st) {
+      if (!currentSelectedStudent || !confirmOverwrite(currentSelectedStudent)) return;
+      currentSelectedStudent.status = st;
+      if (st !== 'present' && st !== 'late') currentSelectedStudent.checkInTime = '';
+      currentSelectedStudent.periods = createDefaultPeriods(st);
+      commitAttendance();
     }
 
     function applyPeriodLeave() {
       if (!currentSelectedStudent) return;
-
       const start = parseInt(document.getElementById('leaveStartPeriod').value, 10);
       const end = parseInt(document.getElementById('leaveEndPeriod').value, 10);
-      const leaveType = document.getElementById('leavePeriodType').value;
+      const type = document.getElementById('leavePeriodType').value;
+      if (start > end) { alert('起始節次不能大於結束節次！'); return; }
+      if (!confirm(`確定將【${currentSelectedStudent.seat}號 ${currentSelectedStudent.name}】第 ${start}～${end} 節設為「${STATUS_LABEL[type]}」嗎？`)) return;
+      for (let i = start - 1; i < end; i++) currentSelectedStudent.periods[i] = type;
+      if (currentSelectedStudent.status === 'unknown') currentSelectedStudent.status = type;
+      commitAttendance();
+    }
 
-      if (start > end) {
-        alert('起始節次不能大於結束節次！');
-        return;
-      }
-
-      const statusMap = {
-        sick: '病假',
-        personal: '事假',
-        other: '其他假',
-        present: '出席'
-      };
-
-      const confirmMsg = `確定要將【${currentSelectedStudent.seat} 號 ${currentSelectedStudent.name}】第 ${start} 節至第 ${end} 節變更為【${statusMap[leaveType]}】嗎？`;
-      if (!confirm(confirmMsg)) return;
-
-      for (let p = start - 1; p < end; p++) {
-        currentSelectedStudent.periods[p] = leaveType;
-      }
-
-      if (currentSelectedStudent.status === 'unknown') {
-        currentSelectedStudent.status = leaveType;
-      }
-
-      localStorage.setItem('cm_students', JSON.stringify(students));
-      renderGrid();
-      closeModal();
-      saveTodayToHistory(false);
-      triggerCloudPush();
+    function saveLateThreshold() {
+      const val = document.getElementById('lateThresholdInput').value;
+      if (val) { lateThreshold = val; DataStore.saveMeta(); }
     }
 
     function resetAttendanceToUnknown() {
-      if (confirm('確定要將全班今日出勤重設為「未到 / 不明」嗎？')) {
-        students.forEach(s => {
-          s.status = 'unknown';
-          s.checkInTime = '';
-          s.periods = createDefaultPeriods('unknown');
-        });
-        localStorage.setItem('cm_students', JSON.stringify(students));
-        renderGrid();
-        saveTodayToHistory(false);
-        triggerCloudPush();
-      }
+      if (!confirm('確定要將全班今日出勤重設為「未到」嗎？')) return;
+      students.forEach(s => { s.status = 'unknown'; s.checkInTime = ''; s.periods = createDefaultPeriods('unknown'); });
+      DataStore.saveMeta();
+      DataStore.saveDailyLog(getTodayDateStr(), buildTodaySnapshot());
+      renderGrid();
     }
 
     function openRosterConfig() {
-      const currentList = students.map(s => `${s.seat} ${s.name}`).join('\n');
-      const hint = '請輸入學生名單，每行一位。\n支援格式：「座號 姓名」（例如：01 王小明 或 1 王小明）：';
-      const raw = prompt(hint, currentList);
-
-      if (raw !== null && raw.trim() !== '') {
-        const lines = raw.trim().split('\n').map(l => l.trim()).filter(Boolean);
-        
-        students = lines.map((line, idx) => {
-          const parts = line.split(/\s+/);
-          let seat = idx + 1;
-          let name = line;
-
-          if (parts.length >= 2 && /^\d+$/.test(parts[0])) {
-            seat = parseInt(parts[0], 10);
-            name = parts.slice(1).join(' ');
-          } else {
-            const match = line.match(/^(\d+)[.\s、]*(.*)$/);
-            if (match && match[1] && match[2]) {
-              seat = parseInt(match[1], 10);
-              name = match[2].trim();
-            }
-          }
-
-          return {
-            id: seat,
-            seat: seat,
-            name: name,
-            status: 'unknown',
-            checkInTime: '',
-            periods: createDefaultPeriods('unknown')
-          };
-        });
-
-        students.sort((a, b) => a.seat - b.seat);
-
-        localStorage.setItem('cm_students', JSON.stringify(students));
-        renderGrid();
-        saveTodayToHistory(false);
-        triggerCloudPush();
-        if (document.getElementById('correctionsView').classList.contains('active')) {
-          renderCorrections();
-        }
-        alert('學生名單已成功同步至 Firebase 雲端！');
-      }
+      const cur = students.map(s => `${s.seat} ${s.name}`).join('\n');
+      const raw = prompt('請輸入學生名單（每行一位，格式：座號 姓名）：', cur);
+      if (raw === null || !raw.trim()) return;
+      const lines = raw.trim().split('\n').map(l => l.trim()).filter(Boolean);
+      students = lines.map((line, i) => {
+        const m = line.match(/^(\d+)[.\s、]*(.*)$/);
+        const seat = m ? parseInt(m[1], 10) : i + 1;
+        const name = m && m[2] ? m[2].trim() : line;
+        return { id: seat, seat, name, status: 'unknown', checkInTime: '', periods: createDefaultPeriods('unknown') };
+      }).sort((a, b) => a.seat - b.seat);
+      DataStore.saveMeta();
+      DataStore.saveDailyLog(getTodayDateStr(), buildTodaySnapshot());
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'attendance') renderGrid();
+      alert('名單已更新！');
     }
 
-    // ================= 歷史紀錄與一週週報功能 =================
-    function saveTodayToHistory(showAlert = false) {
-      const todayStr = getTodayDateStr();
-      const boardData = JSON.parse(localStorage.getItem('cm_board_data') || '{}');
-
-      historyLogs[todayStr] = {
-        date: todayStr,
-        students: JSON.parse(JSON.stringify(students)),
-        board: {
-          homeworkItems: boardData.homeworkItems || [],
-          examItems: boardData.examItems || [],
-          notice: boardData.notice || '',
-          subjects: boardData.subjects || []
-        },
-        savedAt: new Date().toLocaleTimeString('zh-TW', { hour12: false })
-      };
-
-      localStorage.setItem('cm_history_logs', JSON.stringify(historyLogs));
-      if (showAlert) {
-        alert(`已成功儲存【${todayStr}】的班級出勤與黑板紀錄至歷史庫！`);
-      }
+    // ================= 3. 整潔異常 =================
+    function selectCleaningPeriod(btn, period) {
+      document.querySelectorAll('#cleaningPeriodGrid .period-pill-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedCleaningPeriod = period;
     }
 
-    function initHistoryView() {
-      const todayStr = getTodayDateStr();
-      const dateInput = document.getElementById('historyDateSelect');
-      if (!dateInput.value) {
-        dateInput.value = todayStr;
-      }
-      
-      const weekDateInput = document.getElementById('historyWeekDateSelect');
-      if (!weekDateInput.value) {
-        weekDateInput.value = todayStr;
-      }
+    function selectCleaningCategory(btn, name) {
+      document.querySelectorAll('#cleaningCategoryGrid .pill-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedCleaningCategory = name;
+    }
 
-      const select = document.getElementById('historyStudentSelect');
-      select.innerHTML = '<option value="">-- 請選擇學生 --</option>';
-      students.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        opt.textContent = `${s.seat} 號 ${s.name}`;
-        select.appendChild(opt);
+    function toggleCleaningSeat(seat) {
+      const idx = selectedCleaningSeats.indexOf(seat);
+      if (idx > -1) selectedCleaningSeats.splice(idx, 1);
+      else { selectedCleaningSeats.push(seat); selectedCleaningSeats.sort((a,b) => a - b); }
+      renderCleaningSeats();
+    }
+
+    function renderCleaningSeats() {
+      document.getElementById('cleaningSeatGrid').innerHTML = students.map(s => {
+        const sel = selectedCleaningSeats.includes(s.seat) ? 'selected-amber' : '';
+        return `<div class="seat-chip ${sel}" title="${s.seat}號 ${s.name}" onclick="toggleCleaningSeat(${s.seat})">${s.seat}</div>`;
+      }).join('');
+    }
+
+    function renderCleaningView() {
+      const input = document.getElementById('cleaningDateInput');
+      const d = input.value || getTodayDateStr();
+      input.value = d;
+      document.getElementById('cleaningListTitle').textContent = `${d} 整潔紀錄`;
+      renderCleaningSeats();
+
+      const recs = cleaningRecords[d] || [];
+      const el = document.getElementById('cleaningRecordList');
+      if (recs.length === 0) {
+        el.innerHTML = `<div class="empty-state" style="color:var(--ok-text); font-weight:700;">今日全班整潔合格 🎉</div>`;
+        return;
+      }
+      el.innerHTML = recs.map(r => `
+        <div class="feed-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-left:4px solid var(--warn-solid);">
+          <div>
+            <div style="font-weight:800; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">${r.period ? `<span class="badge badge-blue">${r.period}</span>` : ''}<span>${r.category}</span></div>
+            ${r.note ? `<div style="font-size:0.86rem; color:var(--text-secondary); margin-top:2px;">說明：${r.note}</div>` : ''}
+            <div class="mini-chip-list">${(r.seats || []).map(x => `<span class="badge badge-amber">${x}號</span>`).join('')}</div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">登記時間：${r.recordedAt || ''}</div>
+          </div>
+          <button class="btn btn-sm btn-danger-ghost" onclick="deleteCleaningRecord('${d}', '${r.id}')">刪除</button>
+        </div>`).join('');
+    }
+
+    function addCleaningRecord() {
+      const d = document.getElementById('cleaningDateInput').value || getTodayDateStr();
+      if (selectedCleaningSeats.length === 0) { alert('請先點選至少一個座號！'); return; }
+      if (!cleaningRecords[d]) cleaningRecords[d] = [];
+      const now = new Date();
+      cleaningRecords[d].unshift({
+        id: 'cl_' + Date.now(),
+        period: selectedCleaningPeriod,
+        category: selectedCleaningCategory,
+        note: document.getElementById('cleaningNoteInput').value.trim(),
+        seats: [...selectedCleaningSeats],
+        recordedAt: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
       });
+      selectedCleaningSeats = [];
+      document.getElementById('cleaningNoteInput').value = '';
+      DataStore.saveCleaningDay(d, cleaningRecords[d]);
+      if (d === getTodayDateStr()) DataStore.saveDailyLog(d, buildTodaySnapshot());
+      renderCleaningView();
+    }
 
-      queryHistoryByDate();
+    function deleteCleaningRecord(d, id) {
+      if (!confirm('確定刪除此筆整潔異常紀錄嗎？')) return;
+      cleaningRecords[d] = (cleaningRecords[d] || []).filter(r => r.id !== id);
+      DataStore.saveCleaningDay(d, cleaningRecords[d]);
+      if (d === getTodayDateStr()) DataStore.saveDailyLog(d, buildTodaySnapshot());
+      renderCleaningView();
+    }
+
+    function clearTodayCleaning() {
+      const d = (document.getElementById('cleaningDateInput') && document.getElementById('cleaningDateInput').value) || getTodayDateStr();
+      if (!(cleaningRecords[d] || []).length) { alert('目前已是全班合格狀態。'); return; }
+      if (!confirm(`確定清空【${d}】的所有整潔異常紀錄嗎？`)) return;
+      cleaningRecords[d] = [];
+      DataStore.saveCleaningDay(d, []);
+      if (d === getTodayDateStr()) DataStore.saveDailyLog(d, buildTodaySnapshot());
+      if (currentView === 'cleaning') renderCleaningView();
+      if (currentView === 'dashboard') renderDashboard();
+    }
+
+    // ================= 4. 聯絡簿作業 =================
+    function buildTwoColItemsHtml(prefix, items) {
+      const padded = Array.from({ length: 10 }, (_, i) => (items[i] || '').replace(/"/g, '&quot;'));
+      const leftCol = Array.from({ length: 5 }, (_, i) =>
+        `<div class="board-item-row"><span class="board-item-num">${i + 1}.</span><input type="text" id="${prefix}_${i}" value="${padded[i]}" oninput="autoSaveBoard()" /></div>`
+      ).join('');
+      const rightCol = Array.from({ length: 5 }, (_, idx) => {
+        const i = idx + 5;
+        return `<div class="board-item-row"><span class="board-item-num">${i + 1}.</span><input type="text" id="${prefix}_${i}" value="${padded[i]}" oninput="autoSaveBoard()" /></div>`;
+      }).join('');
+      return `<div class="board-two-col-items"><div class="board-item-col">${leftCol}</div><div class="board-item-col">${rightCol}</div></div>`;
+    }
+
+    function renderBoard() {
+      const hw = Array.isArray(boardData.homeworkItems) ? boardData.homeworkItems : [];
+      const ex = Array.isArray(boardData.examItems) ? boardData.examItems : [];
+      document.getElementById('hwInputsContainer').innerHTML = buildTwoColItemsHtml('hw', hw);
+      document.getElementById('examInputsContainer').innerHTML = buildTwoColItemsHtml('ex', ex);
+      document.getElementById('boardNotice').value = boardData.notice || '';
+
+      const existingSubs = Array.isArray(boardData.subjects) ? boardData.subjects : [];
+      const subs = DEFAULT_SUBJECTS.map((def, i) => {
+        const prev = existingSubs[i];
+        return {
+          name: def.name,
+          en: def.en,
+          score: (prev && prev.score !== undefined) ? String(prev.score) : '0'
+        };
+      });
+      boardData.subjects = subs;
+      document.getElementById('subjectScoreGrid').innerHTML = subs.map((sub, i) => `
+        <div class="score-tile">
+          <div class="score-tile-label">
+            <span class="score-tile-zh">${sub.name}</span>
+            <span class="score-tile-en">${sub.en}</span>
+          </div>
+          <button type="button" class="score-num-btn ${sub.score !== '0' ? 'active' : ''}" id="sub_score_${i}" onclick="cycleScore(${i})">${sub.score || '0'}</button>
+        </div>`).join('');
+    }
+
+    function cycleScore(i) {
+      const next = ((parseInt(boardData.subjects[i].score, 10) || 0) + 1) % 6;
+      boardData.subjects[i].score = String(next);
+      const btn = document.getElementById(`sub_score_${i}`);
+      btn.textContent = next;
+      btn.className = `score-num-btn ${next > 0 ? 'active' : ''}`;
+      autoSaveBoard();
+    }
+
+    function autoSaveBoard() {
+      boardData.homeworkItems = Array.from({ length: 10 }, (_, i) => (document.getElementById(`hw_${i}`)?.value || ''));
+      boardData.examItems = Array.from({ length: 10 }, (_, i) => (document.getElementById(`ex_${i}`)?.value || ''));
+      boardData.notice = document.getElementById('boardNotice')?.value || '';
+      DataStore.writeJSON(KEYS.board, boardData);
+      clearTimeout(boardTimer);
+      boardTimer = setTimeout(() => DataStore.saveDailyLog(getTodayDateStr(), buildTodaySnapshot()), 350);
+    }
+
+    function clearBoardText() {
+      if (!confirm('確定清空今日作業、測驗與提醒嗎？（科目次數保留）')) return;
+      boardData.homeworkItems = Array(12).fill('');
+      boardData.examItems = Array(12).fill('');
+      boardData.notice = '';
+      DataStore.writeJSON(KEYS.board, boardData);
+      DataStore.saveDailyLog(getTodayDateStr(), buildTodaySnapshot());
+      renderBoard();
+    }
+
+    function toggleBoardFullscreen() {
+      const bv = document.getElementById('boardView');
+      bv.classList.toggle('is-fullscreen');
+      if (bv.classList.contains('is-fullscreen')) {
+        const lbl = document.getElementById('boardFsDateLabel');
+        if (lbl) lbl.textContent = document.getElementById('todayDateLabel').textContent;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const bv = document.getElementById('boardView');
+        if (bv && bv.classList.contains('is-fullscreen')) {
+          bv.classList.remove('is-fullscreen');
+        }
+      }
+    });
+
+    // ================= 5. 作業訂正追蹤 =================
+    function renderCorrections() {
+      const el = document.getElementById('correctionList');
+      if (correctionTasks.length === 0) {
+        el.innerHTML = `<div class="card"><div class="empty-state">目前沒有訂正項目，點擊右上角「+ 新增訂正項目」建立</div></div>`;
+        return;
+      }
+      el.innerHTML = correctionTasks.map(task => {
+        const cnt = (task.needFixSeats || []).length;
+        const badge = cnt === 0
+          ? `<span class="badge badge-green">全數完成 🎉</span>`
+          : `<span class="badge badge-red">尚有 ${cnt} 人待訂正</span>`;
+        const chips = students.map(s => {
+          const active = (task.needFixSeats || []).includes(s.seat);
+          return `<div class="seat-chip ${active ? 'selected-red' : ''}" title="${s.seat}號 ${s.name}" onclick="toggleTaskSeat('${task.id}', ${s.seat})">${s.seat}</div>`;
+        }).join('');
+        return `
+          <div class="task-card">
+            <div class="task-head">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge badge-slate">${task.date || getTodayDateStr()}</span>
+                <strong style="font-size:1.1rem;">${task.title}</strong>
+                ${badge}
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="openTaskModal('${task.id}')">編輯</button>
+                <button class="btn btn-sm" onclick="markAllTask('${task.id}', true)">全選</button>
+                <button class="btn btn-sm" onclick="markAllTask('${task.id}', false)">全數完成</button>
+                <button class="btn btn-sm btn-danger-ghost" onclick="deleteTask('${task.id}')">刪除</button>
+              </div>
+            </div>
+            <div class="correction-seat-grid">${chips}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function openTaskModal(id = '') {
+      const task = correctionTasks.find(t => t.id === id);
+      document.getElementById('taskModalTitle').textContent = task ? '編輯訂正項目' : '新增訂正項目';
+      document.getElementById('taskEditId').value = task ? task.id : '';
+      document.getElementById('taskDateInput').value = task ? (task.date || getTodayDateStr()) : getTodayDateStr();
+      document.getElementById('taskTitleInput').value = task ? task.title : '';
+      document.getElementById('taskModal').style.display = 'flex';
+    }
+
+    function closeTaskModal() { document.getElementById('taskModal').style.display = 'none'; }
+
+    function confirmSaveTask() {
+      const id = document.getElementById('taskEditId').value;
+      const title = document.getElementById('taskTitleInput').value.trim();
+      const date = document.getElementById('taskDateInput').value || getTodayDateStr();
+      if (!title) { alert('請輸入作業名稱！'); return; }
+      if (id) {
+        const task = correctionTasks.find(t => t.id === id);
+        if (task) { task.title = title; task.date = date; DataStore.saveCorrectionTask(task); }
+      } else {
+        const task = { id: 'c_' + Date.now(), title, date, needFixSeats: [] };
+        correctionTasks.unshift(task);
+        DataStore.saveCorrectionTask(task);
+      }
+      closeTaskModal();
+      renderCorrections();
+    }
+
+    function toggleTaskSeat(taskId, seat) {
+      const task = correctionTasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (!Array.isArray(task.needFixSeats)) task.needFixSeats = [];
+      const idx = task.needFixSeats.indexOf(seat);
+      if (idx > -1) {
+        if (!confirm(`確定將【${seat}號】的「${task.title}」標記為已完成嗎？`)) return;
+        task.needFixSeats.splice(idx, 1);
+      } else {
+        task.needFixSeats.push(seat);
+      }
+      DataStore.saveCorrectionTask(task);
+      renderCorrections();
+    }
+
+    function markAllTask(taskId, needFix) {
+      const task = correctionTasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (!needFix && !confirm(`確定將「${task.title}」標記為全數完成嗎？`)) return;
+      task.needFixSeats = needFix ? students.map(s => s.seat) : [];
+      DataStore.saveCorrectionTask(task);
+      renderCorrections();
+    }
+
+    function deleteTask(taskId) {
+      if (!confirm('確定刪除此筆訂正項目嗎？')) return;
+      correctionTasks = correctionTasks.filter(t => t.id !== taskId);
+      DataStore.deleteCorrectionTask(taskId);
+      renderCorrections();
+    }
+
+    // ================= 6. 任課秩序紀錄 =================
+    function renderConductView() {
+      const inp = document.getElementById('conductFilterDate');
+      const d = inp.value || getTodayDateStr();
+      inp.value = d;
+      const list = conductRecords[d] || [];
+      const el = document.getElementById('conductListContainer');
+      if (list.length === 0) {
+        el.innerHTML = `<div class="empty-state">【${d}】尚無秩序回報紀錄</div>`;
+        return;
+      }
+      el.innerHTML = list.map(r => {
+        const color = r.score <= 2 ? 'var(--late-solid)' : (r.score === 3 ? 'var(--warn-solid)' : 'var(--personal-solid)');
+        return `
+          <div class="feed-item" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-left:4px solid ${color};">
+            <div>
+              <div style="font-weight:800;">${r.period}・${r.subject} ｜ ${r.score} 分（${SCORE_LABELS[r.score] || ''}）</div>
+              <div style="font-size:0.88rem; color:var(--text-secondary); margin-top:3px;">座號：${(r.seats && r.seats.length) ? r.seats.map(x => `${x}號`).join('、') : '無特定座號'}</div>
+              ${r.note ? `<div style="font-size:0.88rem; margin-top:2px;">備註：${r.note}</div>` : ''}
+            </div>
+            <button class="btn btn-sm btn-danger-ghost" onclick="deleteConduct('${d}', '${r.id}')">刪除</button>
+          </div>`;
+      }).join('');
+    }
+
+    function deleteConduct(d, id) {
+      if (!confirm('確定刪除此筆秩序紀錄嗎？')) return;
+      DataStore.deleteConductLog(d, id);
+      renderConductView();
+    }
+
+    // ================= 7. 週報與家長通知 =================
+    function initReportsView() {
+      const today = getTodayDateStr();
+      if (!document.getElementById('historyDateSelect').value) document.getElementById('historyDateSelect').value = today;
+      if (!document.getElementById('historyWeekDateSelect').value) document.getElementById('historyWeekDateSelect').value = today;
+      const sel = document.getElementById('historyStudentSelect');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- 請選擇學生 --</option>` + students.map(s => `<option value="${s.seat}">${s.seat} 號 ${s.name}</option>`).join('');
+      if (prev) { sel.value = prev; queryStudentWeeklyReport(); }
+      else queryHistoryByDate();
     }
 
     function queryHistoryByDate() {
-      const dateStr = document.getElementById('historyDateSelect').value;
-      const display = document.getElementById('historyResultDisplay');
-
-      if (!dateStr) {
-        display.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:40px;">請選擇有效日期</div>`;
+      const d = document.getElementById('historyDateSelect').value;
+      const box = document.getElementById('reportResultBox');
+      const log = historyLogs[d];
+      const clean = (log && log.cleaning) ? log.cleaning : (cleaningRecords[d] || []);
+      const cond = conductRecords[d] || [];
+      if (!log && !clean.length && !cond.length) {
+        box.innerHTML = `<div class="empty-state">無【${d}】的紀錄</div>`;
         return;
       }
-
-      const log = historyLogs[dateStr];
-      if (!log) {
-        display.innerHTML = `
-          <div style="text-align:center; padding: 50px 20px; color:#64748b;">
-            <h3 style="font-size:1.3rem; margin-bottom:8px;">無【${dateStr}】的歷史紀錄</h3>
-            <p>系統目前尚未記錄該日的出勤或黑板存檔。</p>
-          </div>
-        `;
-        return;
-      }
-
-      const logStudents = log.students || [];
-      const presentList = logStudents.filter(s => s.status === 'present');
-      const lateList = logStudents.filter(s => s.status === 'late');
-      const sickList = logStudents.filter(s => s.status === 'sick');
-      const personalList = logStudents.filter(s => s.status === 'personal');
-      const unknownList = logStudents.filter(s => !s.status || s.status === 'unknown');
-      const otherList = logStudents.filter(s => s.status === 'other');
-
-      const formatSeatsOnly = list => list.length > 0 
-        ? list.map(s => `${s.seat}號${s.checkInTime ? ` (${s.checkInTime})` : ''}`).join('、 ') 
-        : '<span style="color:#94a3b8;">無</span>';
-
-      const formatItemList = items => {
-        if (!items || items.length === 0) return '無紀錄';
-        const valid = items.map((t, idx) => t ? `${idx + 1}. ${t}` : null).filter(Boolean);
-        return valid.length > 0 ? valid.join('\n') : '無紀錄';
-      };
-
-      const formatSubjectScores = subjects => {
-        if (!subjects || !Array.isArray(subjects) || subjects.length === 0) return '無紀錄';
-        const valid = subjects.map(s => {
-          const scoreNum = parseInt(s.score, 10) || 0;
-          const name = (s.name || '').trim();
-          if (scoreNum > 0 && name && name !== '輸入') {
-            return `${name} ${scoreNum}`;
-          }
-          return null;
-        }).filter(Boolean);
-
-        return valid.length > 0 ? valid.join('\n') : '無紀錄';
-      };
-
-      display.innerHTML = `
-        <div style="border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display:flex; justify-content:space-between; align-items:baseline;">
-          <h2 style="font-size:1.4rem; color:#1e293b;">📅 ${dateStr} 班級歷史日誌</h2>
-          <span style="font-size:0.85rem; color:#64748b;">封存時間：${log.savedAt || '當日'}</span>
-        </div>
-
-        <h3 style="font-size:1.1rem; margin-bottom:10px; color:#334155;">1. 出缺席號碼列表 (全班 ${logStudents.length} 人)</h3>
-        <table class="history-tag-table">
-          <tr>
-            <th style="width: 140px;">準時出席 (${presentList.length} 人)</th>
-            <td style="color:#0369a1;">${formatSeatsOnly(presentList)}</td>
-          </tr>
-          <tr>
-            <th style="color:#991b1b;">遲到 (${lateList.length} 人)</th>
-            <td style="color:#991b1b; font-weight:700;">${formatSeatsOnly(lateList)}</td>
-          </tr>
-          <tr>
-            <th style="color:#be123c;">病假 (${sickList.length} 人)</th>
-            <td style="color:#be123c;">${formatSeatsOnly(sickList)}</td>
-          </tr>
-          <tr>
-            <th style="color:#15803d;">事假 (${personalList.length} 人)</th>
-            <td style="color:#15803d;">${formatSeatsOnly(personalList)}</td>
-          </tr>
-          <tr>
-            <th style="color:#334155;">未到 / 不明 (${unknownList.length} 人)</th>
-            <td style="color:#334155; font-weight:bold;">${formatSeatsOnly(unknownList)}</td>
-          </tr>
-          <tr>
-            <th style="color:#6d28d9;">其他假別 (${otherList.length} 人)</th>
-            <td style="color:#6d28d9;">${formatSeatsOnly(otherList)}</td>
-          </tr>
+      const stus = (log && log.students) ? log.students : [];
+      const row = (label, list) => `<tr><th style="width:120px;">${label} (${list.length})</th><td>${list.length ? list.map(s => `${s.seat}號${s.checkInTime ? `(${s.checkInTime})` : ''}`).join('、') : '無'}</td></tr>`;
+      box.innerHTML = `
+        <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:10px;">📅 ${d} 班級日誌</h2>
+        <table class="report-table">
+          ${row('準時出席', stus.filter(s => s.status === 'present'))}
+          ${row('遲到', stus.filter(s => s.status === 'late'))}
+          ${row('病假', stus.filter(s => s.status === 'sick'))}
+          ${row('事假', stus.filter(s => s.status === 'personal'))}
+          ${row('未到', stus.filter(s => !s.status || s.status === 'unknown'))}
         </table>
-
-        <h3 style="font-size:1.1rem; margin-top:24px; margin-bottom:10px; color:#334155;">2. 當日聯絡簿備份</h3>
-        <div class="history-board-preview">
-          <div class="history-board-col">
-            <h4 style="color:#0284c7;">作業 / 繳交</h4>
-            <div style="font-size:0.95rem; white-space:pre-wrap; line-height:1.6; color:#334155;">${formatItemList(log.board.homeworkItems)}</div>
-          </div>
-          <div class="history-board-col">
-            <h4 style="color:#dc2626;">測驗 / 考程</h4>
-            <div style="font-size:0.95rem; white-space:pre-wrap; line-height:1.6; color:#334155;">${formatItemList(log.board.examItems)}</div>
-          </div>
-          <div class="history-board-col">
-            <h4 style="color:#16a34a;">提醒 / 叮嚀</h4>
-            <div style="font-size:0.95rem; white-space:pre-wrap; line-height:1.6; color:#334155;">${log.board.notice || '無紀錄'}</div>
-          </div>
-          <div class="history-board-col">
-            <h4 style="color:#b45309;">科目次數</h4>
-            <div style="font-size:0.95rem; white-space:pre-wrap; line-height:1.6; color:#334155;">${formatSubjectScores(log.board.subjects)}</div>
-          </div>
-        </div>
+        <h3 style="font-size:1rem; margin:16px 0 6px;">整潔</h3>
+        ${clean.length ? clean.map(r => `<div class="feed-item">${r.period ? `<strong>[${r.period}]</strong> ` : ''}<strong>${r.category}</strong> — ${(r.seats || []).map(x => `${x}號`).join('、')}${r.note ? `（${r.note}）` : ''}</div>`).join('') : '<div style="color:var(--ok-text);font-weight:700;">全班合格</div>'}
+        <h3 style="font-size:1rem; margin:16px 0 6px;">秩序</h3>
+        ${cond.length ? cond.map(r => `<div class="feed-item"><strong>${r.period}・${r.subject}</strong>（${r.score}分）— ${(r.seats || []).map(x => `${x}號`).join('、') || '無特定座號'}${r.note ? `｜${r.note}` : ''}</div>`).join('') : '<div style="color:var(--text-muted);">無紀錄</div>'}
       `;
     }
 
-    // 核心新增：學生一週綜合週報 (出勤 + 作業訂正追蹤)
     function queryStudentWeeklyReport() {
-      const studentId = parseInt(document.getElementById('historyStudentSelect').value);
-      const pivotDateStr = document.getElementById('historyWeekDateSelect').value;
-      const display = document.getElementById('historyResultDisplay');
+      const seat = parseInt(document.getElementById('historyStudentSelect').value, 10);
+      const pivot = document.getElementById('historyWeekDateSelect').value;
+      const box = document.getElementById('reportResultBox');
+      if (!seat || !pivot) { box.innerHTML = `<div class="empty-state">請選擇學生與日期</div>`; return; }
 
-      if (!studentId) {
-        display.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:40px;">請先選擇學生姓名</div>`;
-        return;
-      }
-      if (!pivotDateStr) {
-        display.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:40px;">請選擇該週內的日期</div>`;
-        return;
-      }
+      const stu = students.find(s => s.seat === seat);
+      const label = stu ? `${stu.seat} 號 ${stu.name}` : `${seat} 號`;
+      const pDate = new Date(pivot);
+      const diff = pDate.getDay() === 0 ? -6 : 1 - pDate.getDay();
+      const mon = new Date(pDate); mon.setDate(pDate.getDate() + diff);
+      const days = ['週一','週二','週三','週四','週五'];
+      const dates = Array.from({ length: 5 }, (_, i) => {
+        const d = new Date(mon); d.setDate(mon.getDate() + i);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      });
+      const monStr = dates[0], friStr = dates[4];
 
-      const studentObj = students.find(s => s.id === studentId);
-      const studentName = studentObj ? `${studentObj.seat} 號 ${studentObj.name}` : '該學生';
-      const studentSeat = studentObj ? studentObj.seat : null;
-
-      // 計算該日期所屬的週一到週五日期字串
-      const pivotDate = new Date(pivotDateStr);
-      const dayOfWeek = pivotDate.getDay(); // 0(日) ~ 6(六)
-      // 計算距離週一的天數偏移
-      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-      
-      const mondayDate = new Date(pivotDate);
-      mondayDate.setDate(pivotDate.getDate() + diffToMonday);
-
-      const weekDates = [];
-      const weekDaysName = ['週一', '週二', '週三', '週四', '週五'];
-      for (let i = 0; i < 5; i++) {
-        const d = new Date(mondayDate);
-        d.setDate(mondayDate.getDate() + i);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const dayStr = String(d.getDate()).padStart(2, '0');
-        weekDates.push(`${y}-${m}-${dayStr}`);
-      }
-
-      const mondayStr = weekDates[0];
-      const fridayStr = weekDates[4];
-
-      // 1. 蒐集一週出勤狀況
-      let weekAttendanceRows = [];
-      let weeklyLateCount = 0;
-      let weeklySickCount = 0;
-      let weeklyPersonalCount = 0;
-      let weeklyUnkCount = 0;
-
-      weekDates.forEach((dStr, idx) => {
-        const dayLog = historyLogs[dStr];
-        let statusHtml = '<span style="color:#94a3b8;">無紀錄</span>';
-
-        if (dayLog && dayLog.students) {
-          const sRec = dayLog.students.find(s => s.id === studentId || s.seat === studentSeat);
-          if (sRec) {
-            const st = sRec.status || 'unknown';
-            if (st === 'late') weeklyLateCount++;
-            if (st === 'sick') weeklySickCount++;
-            if (st === 'personal') weeklyPersonalCount++;
-            if (st === 'unknown' || !st) weeklyUnkCount++;
-
-            const statusLabelMap = {
-              present: '<span style="color:#0369a1; font-weight:600;">出席</span>',
-              late: `<span style="color:#991b1b; font-weight:bold;">遲到 (${sRec.checkInTime || ''})</span>`,
-              sick: '<span style="color:#be123c; font-weight:bold;">病假</span>',
-              personal: '<span style="color:#15803d; font-weight:bold;">事假</span>',
-              other: '<span style="color:#6d28d9; font-weight:bold;">其他</span>',
-              unknown: '<span style="color:#334155;">未到/不明</span>'
-            };
-            statusHtml = statusLabelMap[st] || '未到';
-          }
+      let lateCnt = 0, lateDetails = [], sickCnt = 0, persCnt = 0, unkCnt = 0;
+      const attRows = dates.map((d, i) => {
+        const rec = historyLogs[d]?.students?.find(x => x.seat === seat);
+        let text = '無紀錄';
+        if (rec) {
+          if (rec.status === 'late') { lateCnt++; lateDetails.push(`${d}${rec.checkInTime ? `(${rec.checkInTime})` : ''}`); }
+          if (rec.status === 'sick') sickCnt++;
+          if (rec.status === 'personal') persCnt++;
+          if (!rec.status || rec.status === 'unknown') unkCnt++;
+          text = `${STATUS_LABEL[rec.status] || '未到'}${rec.checkInTime ? ` (${rec.checkInTime})` : ''}`;
         }
+        return `<tr><th>${days[i]} (${d})</th><td>${text}</td></tr>`;
+      }).join('');
 
-        weekAttendanceRows.push(`
-          <tr>
-            <td style="font-weight:600;">${weekDaysName[idx]} (${dStr})</td>
-            <td>${statusHtml}</td>
-          </tr>
-        `);
+      const tasks = correctionTasks.filter(t => t.date >= monStr && t.date <= friStr && (t.needFixSeats || []).includes(seat));
+      const cleanItems = [];
+      const condItems = [];
+      dates.forEach(d => {
+        ((historyLogs[d]?.cleaning) || cleaningRecords[d] || []).forEach(r => {
+          if ((r.seats || []).includes(seat)) cleanItems.push(`[${d}${r.period ? ' ' + r.period : ''}] ${r.category}${r.note ? `（${r.note}）` : ''}`);
+        });
+        (conductRecords[d] || []).forEach(r => {
+          if ((r.seats || []).includes(seat)) condItems.push(`[${d} ${r.period}・${r.subject}] ${r.note || '課堂提醒'}`);
+        });
       });
 
-      // 2. 蒐集一週內的欠交作業訂正追蹤 (日期落在 mondayStr ~ fridayStr 之間，且 needFixSeats 包含該生座號)
-      let weeklyPendingTasks = [];
-      if (studentSeat !== null && correctionTasks && correctionTasks.length > 0) {
-        correctionTasks.forEach(task => {
-          const tDate = task.date || '';
-          if (tDate >= mondayStr && tDate <= fridayStr) {
-            if (task.needFixSeats && task.needFixSeats.includes(studentSeat)) {
-              weeklyPendingTasks.push(`<li><strong>[${tDate}]</strong> ${task.title} <span style="color:#ef4444; font-size:0.85rem; font-weight:bold;">(待訂正)</span></li>`);
-            }
-          }
-        });
+      const lines = [`家長您好，以下為 ${label} 本週（${monStr}～${friStr}）的在校紀錄彙整：`, ''];
+      const attParts = [];
+      if (lateCnt) attParts.push(`遲到 ${lateCnt} 次（${lateDetails.join('、')}）`);
+      if (sickCnt) attParts.push(`病假 ${sickCnt} 天`);
+      if (persCnt) attParts.push(`事假 ${persCnt} 天`);
+      if (unkCnt) attParts.push(`未到／缺席紀錄 ${unkCnt} 天`);
+      lines.push(`一、出勤狀況：${attParts.length ? attParts.join('、') : '本週紀錄皆準時出席'}。`);
+      if (tasks.length) {
+        lines.push(`二、尚待完成／訂正項目（共 ${tasks.length} 項）：`);
+        tasks.forEach(t => lines.push(`- ${t.date} ${t.title}`));
+      } else {
+        lines.push('二、作業與訂正：本週指派項目皆已完成。');
       }
+      let n = 3; const cn = ['一','二','三','四'];
+      if (cleanItems.length) { lines.push(`${cn[n-1]}、整潔紀錄：`); cleanItems.forEach(x => lines.push(`- ${x}`)); n++; }
+      if (condItems.length) { lines.push(`${cn[n-1]}、課堂秩序提醒：`); condItems.forEach(x => lines.push(`- ${x}`)); }
+      lines.push('');
+      lines.push((tasks.length || lateCnt || cleanItems.length || condItems.length) ? '再請您協助留意並提醒孩子配合時間完成上述事項與調整作息，謝謝您的配合。' : '感謝您本週的配合與支持。');
 
-      display.innerHTML = `
-        <div style="border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display:flex; justify-content:space-between; align-items:baseline;">
-          <div>
-            <h2 style="font-size:1.4rem; color:#1e293b;">👤 ${studentName} - 一週綜合週報</h2>
-            <p style="font-size:0.9rem; color:#64748b; margin-top:4px;">統計區間：${mondayStr} (週一) ～ ${fridayStr} (週五)</p>
+      box.innerHTML = `
+        <h2 style="font-size:1.25rem; font-weight:800;">👤 ${label} — 一週綜合週報</h2>
+        <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">${monStr} ～ ${friStr}</div>
+        <table class="report-table">${attRows}</table>
+        <h3 style="font-size:1rem; margin:16px 0 6px;">待訂正 / 欠交（${tasks.length} 項）</h3>
+        ${tasks.length ? tasks.map(t => `<div class="feed-item">${t.date}・${t.title}</div>`).join('') : '<div style="color:var(--ok-text);font-weight:700;">本週項目皆已完成</div>'}
+        <h3 style="font-size:1rem; margin:16px 0 6px;">整潔（${cleanItems.length} 筆）</h3>
+        ${cleanItems.length ? cleanItems.map(x => `<div class="feed-item">${x}</div>`).join('') : '<div style="color:var(--ok-text);font-weight:700;">無紀錄</div>'}
+        <h3 style="font-size:1rem; margin:16px 0 6px;">秩序提醒（${condItems.length} 筆）</h3>
+        ${condItems.length ? condItems.map(x => `<div class="feed-item">${x}</div>`).join('') : '<div style="color:var(--ok-text);font-weight:700;">無紀錄</div>'}
+        <div class="notice-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#166534;">📨 家長通知文字（可編輯後複製）</strong>
+            <button class="btn btn-sm btn-success" onclick="copyNotice()">📋 一鍵複製</button>
           </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:20px;">
-          <div class="stat-tile">
-            <div class="stat-tile-label">本週遲到</div>
-            <div class="stat-tile-num" style="color:#991b1b;">${weeklyLateCount} 次</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-tile-label">病假</div>
-            <div class="stat-tile-num" style="color:#be123c;">${weeklySickCount} 天</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-tile-label">事假</div>
-            <div class="stat-tile-num" style="color:#15803d;">${weeklyPersonalCount} 天</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-tile-label">未到/缺席</div>
-            <div class="stat-tile-num" style="color:#334155;">${weeklyUnkCount} 天</div>
-          </div>
-        </div>
-
-        <h3 style="font-size:1.1rem; margin-bottom:8px; color:#334155;">1. 本週每日出勤明細 (週一～週五)</h3>
-        <table class="history-tag-table" style="margin-bottom: 24px;">
-          <thead>
-            <tr>
-              <th style="width: 160px;">星期 / 日期</th>
-              <th>出勤狀態</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${weekAttendanceRows.join('')}
-          </tbody>
-        </table>
-
-        <h3 style="font-size:1.1rem; margin-bottom:8px; color:#334155;">2. 本週作業訂正未完成追蹤</h3>
-        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px 20px;">
-          ${weeklyPendingTasks.length > 0 ? 
-            `<ul style="padding-left: 20px; line-height: 1.8; color: #1e293b;">${weeklyPendingTasks.join('')}</ul>` : 
-            `<div style="color: #10b981; font-weight: 600;">🎉 太棒了！本週指派的作業或測驗訂正皆已全數完成！</div>`
-          }
-        </div>
-      `;
+          <textarea id="parentNoticeText"></textarea>
+        </div>`;
+      document.getElementById('parentNoticeText').value = lines.join('\n');
     }
 
+    function copyNotice() {
+      const ta = document.getElementById('parentNoticeText');
+      if (!ta) return;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(ta.value).then(() => alert('✅ 已複製家長通知文字'));
+      } else {
+        ta.select(); document.execCommand('copy'); alert('✅ 已複製家長通知文字');
+      }
+    }
+
+    // 備份 / 匯入 / 舊資料遷移
     function exportHistoryData() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(historyLogs, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `班級歷史紀錄備份_${getTodayDateStr()}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
+      const payload = { historyLogs, cleaningRecords, conductRecords, correctionTasks, exportedAt: new Date().toISOString() };
+      const a = document.createElement('a');
+      a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+      a.download = `818班務備份_${getTodayDateStr()}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
     }
 
-    function triggerImportFileInput() {
-      document.getElementById('historyFileInput').click();
-    }
-
-    function handleImportFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
+    function handleImportFile(e) {
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = ev => {
         try {
-          const importedData = JSON.parse(e.target.result);
-          if (typeof importedData === 'object' && importedData !== null) {
-            historyLogs = Object.assign({}, historyLogs, importedData);
-            localStorage.setItem('cm_history_logs', JSON.stringify(historyLogs));
-
-            const dates = Object.keys(importedData).sort().reverse();
-            if (dates.length > 0 && importedData[dates[0]].students) {
-              const sampleName = students[0] ? students[0].name : '';
-              if (sampleName.startsWith('學生') || confirm('是否要同時將備份檔中的最新學生名單套用至當前班級？')) {
-                students = importedData[dates[0]].students.map(s => ({
-                  id: s.id,
-                  seat: s.seat,
-                  name: s.name,
-                  status: s.status || 'unknown',
-                  checkInTime: s.checkInTime || '',
-                  periods: s.periods || createDefaultPeriods(s.status || 'unknown')
-                }));
-                localStorage.setItem('cm_students', JSON.stringify(students));
-                renderGrid();
-              }
-            }
-
-            triggerCloudPush();
-            initHistoryView();
-
-            alert(`✅ 成功匯入 ${Object.keys(importedData).length} 天的歷史備份紀錄！已同步至 Firebase。`);
+          const data = JSON.parse(ev.target.result);
+          if (data.historyLogs) {
+            historyLogs = Object.assign({}, historyLogs, data.historyLogs);
+            if (data.cleaningRecords) cleaningRecords = Object.assign({}, cleaningRecords, data.cleaningRecords);
+            if (data.conductRecords) conductRecords = Object.assign({}, conductRecords, data.conductRecords);
+            if (Array.isArray(data.correctionTasks)) correctionTasks = data.correctionTasks;
           } else {
-            alert('檔案格式錯誤，請選取有效的 JSON 歷史備份檔！');
+            historyLogs = Object.assign({}, historyLogs, data);
           }
-        } catch (err) {
-          alert('解析備份檔案失敗，請確認檔案是否完整！');
-          console.error(err);
-        }
-        event.target.value = '';
+          DataStore.writeJSON(KEYS.history, historyLogs);
+          DataStore.writeJSON(KEYS.cleaning, cleaningRecords);
+          DataStore.writeJSON(KEYS.conduct, conductRecords);
+          DataStore.writeJSON(KEYS.corrections, correctionTasks);
+          initReportsView();
+          alert('✅ 匯入完成！');
+        } catch { alert('解析檔案失敗。'); }
+        e.target.value = '';
       };
       reader.readAsText(file, 'UTF-8');
     }
 
-    // 初始化載入
+    async function migrateLegacyToSplitCollections() {
+      if (!roomRef) { alert('目前無法連線 Firebase。'); return; }
+      if (!confirm('將讀取舊版 room_818 單一文件資料並拆分寫入各子集合（不刪除舊資料），是否繼續？')) return;
+      try {
+        const doc = await roomRef.get();
+        if (!doc.exists) { alert('雲端尚無 room_818 文件。'); return; }
+        const legacy = doc.data();
+        if (legacy.historyLogs) for (const [k, v] of Object.entries(legacy.historyLogs)) await colDailyLogs.doc(k).set({ ...v, date: k }, { merge: true });
+        if (Array.isArray(legacy.correctionTasks)) for (const t of legacy.correctionTasks) if (t?.id) await colCorrections.doc(t.id).set(t, { merge: true });
+        if (legacy.cleaningRecords) for (const [k, v] of Object.entries(legacy.cleaningRecords)) await colCleaning.doc(k).set({ date: k, records: v || [] }, { merge: true });
+        alert('✅ 遷移完成！');
+      } catch { alert('遷移失敗，請確認 Firestore 權限是否已恢復。'); }
+    }
+
+    // ================= 雲端監聽 =================
+    function initFirebaseListeners() {
+      if (!roomRef) { setSync('error', '本機暫存'); return; }
+      setSync('syncing', '連線中...');
+      roomRef.onSnapshot(doc => {
+        if (!doc.exists) return;
+        const d = doc.data();
+        if (Array.isArray(d.students) && d.students.length) { students = d.students; ensurePeriods(); DataStore.writeJSON(KEYS.students, students); }
+        if (d.lateThreshold) { lateThreshold = d.lateThreshold; DataStore.writeStr(KEYS.lateThreshold, lateThreshold); }
+        setSync('online', '已即時連線');
+        if (currentView === 'dashboard') renderDashboard();
+        if (currentView === 'attendance') renderGrid();
+      }, () => setSync('error', '本機暫存'));
+
+      colDailyLogs.doc(getTodayDateStr()).onSnapshot(doc => {
+        if (!doc.exists) return;
+        const d = doc.data();
+        historyLogs[getTodayDateStr()] = d;
+        DataStore.writeJSON(KEYS.history, historyLogs);
+        if (d.board) { boardData = d.board; DataStore.writeJSON(KEYS.board, boardData); }
+        if (currentView === 'dashboard') renderDashboard();
+        if (currentView === 'board') renderBoard();
+      }, () => {});
+
+      colCorrections.onSnapshot(snap => {
+        const list = []; snap.forEach(doc => list.push(doc.data()));
+        if (list.length) {
+          correctionTasks = list.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+          DataStore.writeJSON(KEYS.corrections, correctionTasks);
+          if (currentView === 'dashboard') renderDashboard();
+          if (currentView === 'corrections') renderCorrections();
+        }
+      }, () => {});
+
+      colCleaning.onSnapshot(snap => {
+        snap.forEach(doc => { const d = doc.data(); if (Array.isArray(d?.records)) cleaningRecords[doc.id] = d.records; });
+        DataStore.writeJSON(KEYS.cleaning, cleaningRecords);
+        if (currentView === 'dashboard') renderDashboard();
+        if (currentView === 'cleaning') renderCleaningView();
+      }, () => {});
+
+      colConductLogs.onSnapshot(snap => {
+        const grouped = {};
+        snap.forEach(doc => {
+          const item = doc.data();
+          if (!item?.date) return;
+          if (!grouped[item.date]) grouped[item.date] = [];
+          grouped[item.date].push(item);
+        });
+        Object.keys(grouped).forEach(k => {
+          grouped[k].sort((a,b) => (b.createdAtMs||0) - (a.createdAtMs||0));
+          conductRecords[k] = grouped[k];
+        });
+        DataStore.writeJSON(KEYS.conduct, conductRecords);
+        if (currentView === 'dashboard') renderDashboard();
+        if (currentView === 'conduct') renderConductView();
+      }, () => {});
+    }
+
+    // ================= 初始化 =================
     window.addEventListener('DOMContentLoaded', () => {
-      timeBasedChecks();
-      loadBoardData();
+      checkMidnightRollover();
+      const now = new Date();
+      const wds = ['日','一','二','三','四','五','六'];
+      document.getElementById('todayDateLabel').textContent = `${now.getFullYear()} 年 ${String(now.getMonth()+1).padStart(2,'0')} 月 ${String(now.getDate()).padStart(2,'0')} 日（星期${wds[now.getDay()]}）`;
 
-      const savedThreshold = localStorage.getItem('cm_late_threshold');
-      if (savedThreshold) {
-        document.getElementById('lateThresholdInput').value = savedThreshold;
-      }
+      const opts = Array.from({ length: 8 }, (_, i) => `<option value="${i+1}">第 ${i+1} 節</option>`).join('');
+      document.getElementById('leaveStartPeriod').innerHTML = opts;
+      document.getElementById('leaveEndPeriod').innerHTML = opts;
+      document.getElementById('leaveEndPeriod').value = '8';
 
-      renderGrid();
-      initFirebaseListener();
-
-      setInterval(timeBasedChecks, 60 * 1000);
+      switchView('dashboard');
+      initFirebaseListeners();
+      setInterval(checkMidnightRollover, 60 * 1000);
     });
   </script>
 </body>
