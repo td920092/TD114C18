@@ -8,6 +8,7 @@
   <!-- Firebase App & Firestore Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 
   <style>
     :root {
@@ -1047,9 +1048,13 @@
     </nav>
 
     <div class="sidebar-footer">
+      <button type="button" class="sync-pill" id="authBtnSidebar" onclick="handleAuthClick()" style="background: rgba(37, 99, 235, 0.25); border-color: rgba(96, 165, 250, 0.4);">
+        <span id="authBtnIcon">🔐</span>
+        <span id="authBtnText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Google 登入</span>
+      </button>
       <button type="button" class="sync-pill" onclick="manualSyncAll()" title="點擊立即同步至 Firebase">
         <span class="status-dot syncing sync-dot-el"></span>
-        <span class="sync-text-el">連線中...</span>
+        <span class="sync-text-el">未登入 (本機)</span>
       </button>
     </div>
   </aside>
@@ -1061,7 +1066,10 @@
         <h1 id="pageTitle">今日總覽</h1>
         <div class="topbar-date" id="todayDateLabel">載入中...</div>
       </div>
-      <div class="topbar-actions" id="topbarActions"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-sm" id="authBtnTopbar" onclick="handleAuthClick()" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;">🔐 Google 登入</button>
+        <div class="topbar-actions" id="topbarActions"></div>
+      </div>
     </div>
 
     <!-- 1. 今日總覽儀表板 (Bento Grid) -->
@@ -1390,10 +1398,12 @@
       appId: "1:891165195872:web:8b6cf170d7d924b49f0d05"
     };
 
-    let db = null, roomRef = null, colDailyLogs = null, colCorrections = null, colCleaning = null, colConductLogs = null;
+    let db = null, auth = null, currentUser = null, listenersStarted = false;
+    let roomRef = null, colDailyLogs = null, colCorrections = null, colCleaning = null, colConductLogs = null;
     try {
       firebase.initializeApp(firebaseConfig);
       db = firebase.firestore();
+      auth = firebase.auth();
       roomRef = db.collection('classes').doc('room_818');
       colDailyLogs = roomRef.collection('daily_logs');
       colCorrections = roomRef.collection('corrections');
@@ -1401,6 +1411,54 @@
       colConductLogs = roomRef.collection('conduct_logs');
     } catch (e) {
       console.warn('Firebase init skipped:', e);
+    }
+
+    function updateAuthUI(user) {
+      const sText = document.getElementById('authBtnText');
+      const sIcon = document.getElementById('authBtnIcon');
+      const tBtn = document.getElementById('authBtnTopbar');
+      if (user) {
+        const shortName = user.email ? user.email.split('@')[0] : '已登入';
+        if (sText) sText.textContent = `登出 (${shortName})`;
+        if (sIcon) sIcon.textContent = '✅';
+        if (tBtn) {
+          tBtn.textContent = `✅ ${shortName} (登出)`;
+          tBtn.style.background = '#ecfdf5';
+          tBtn.style.borderColor = '#6ee7b7';
+          tBtn.style.color = '#047857';
+        }
+      } else {
+        if (sText) sText.textContent = 'Google 登入';
+        if (sIcon) sIcon.textContent = '🔐';
+        if (tBtn) {
+          tBtn.textContent = '🔐 Google 登入';
+          tBtn.style.background = '#eff6ff';
+          tBtn.style.borderColor = '#93c5fd';
+          tBtn.style.color = '#1d4ed8';
+        }
+      }
+    }
+
+    async function handleAuthClick() {
+      if (!auth) { alert('Firebase 尚未載入，請確認網路連線。'); return; }
+      if (location.protocol === 'file:') {
+        alert('無法在電腦本機檔案 (file://) 直接使用 Google 登入，請上傳至 GitHub Pages (https://td920092.github.io/TD114C18/) 後再開啟登入。');
+        return;
+      }
+      if (currentUser) {
+        if (!confirm(`確定要登出 ${currentUser.email || ''} 嗎？`)) return;
+        await auth.signOut();
+        setSync('error', '未登入 (本機)');
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        console.error('Google sign-in error:', err);
+        alert('Google 登入失敗：' + (err.message || err.code));
+      }
     }
 
     const KEYS = {
@@ -2362,7 +2420,22 @@
       document.getElementById('leaveEndPeriod').value = '8';
 
       switchView('dashboard');
-      initFirebaseListeners();
+      if (auth) {
+        auth.onAuthStateChanged(user => {
+          currentUser = user;
+          updateAuthUI(user);
+          if (user) {
+            if (!listenersStarted) {
+              listenersStarted = true;
+              initFirebaseListeners();
+            }
+          } else {
+            setSync('error', '未登入 (本機)');
+          }
+        });
+      } else {
+        setSync('error', '本機暫存');
+      }
       setInterval(checkMidnightRollover, 60 * 1000);
     });
   </script>
